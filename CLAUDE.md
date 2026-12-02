@@ -123,7 +123,7 @@ Decisiones de Bruno, no revertir sin consultar:
 - **Nombres de reservas (27/11/2026):** Reservas Brutas y **RIN 1** (`netas_fmi`), **RIN 2** (`netas_ex_bopreal`) y **RIN 3** (`netas_ex_bopreal_tesoro`). RIN = reservas internacionales netas; la aclaración (`NOTA_RIN`) encabeza las notas. Las notas al pie están en `NOTAS_NETAS` (`tablero.py`); en Resumen van con asteriscos (y tooltip) y debajo del grupo, y en Reservas, debajo del gráfico.
 - **Colores de los boxes (27/11/2026):** fondo verde o rojo suave según la **variación del día**, con la flecha de cada variación en su color; en gris si la variación es 0 o falta. El criterio por variable está en `SENTIDO` (`tablero.py`): suba = rojo (`sube_malo`) para dólares, brecha, posición en la banda, DXY y real; suba = verde (`sube_bueno`) para las reservas. La tablita de Dólares colorea igual sus columnas Día y Mes.
 - **Descargas (27/11/2026):**
-  - **Excel:** archivo estático generado por `descarga_excel.py`.
+  - **Excel:** archivo estático generado por `descarga_excel.py`. Desde el 02/12/2026 la hoja Reservas tiene **sólo brutas y RIN 1, 2 y 3**: Bruno no quiere publicar los componentes del cálculo ni los factores de variación.
   - **PDF:** se arma en el navegador con html2canvas 1.4.1 y jsPDF 2.5.1 (cdnjs, se cargan recién al apretar el botón). Son dos páginas A4 verticales, Resumen y Reservas, en modo claro y con ancho fijo de 1.240 px (`body.modo-pdf`). Es una captura: el texto no se puede seleccionar.
 - **Convenciones:**
   - "Variación del mes" = contra el último dato en o antes de (fecha − 1 mes). El waterfall mensual usa la misma ventana.
