@@ -1,15 +1,14 @@
 """
-Arma la base diaria de tipos de cambio, bandas y reservas (equivalente a la hoja BASE
-del Excel "(2024.03.06) Reservas y tipos de cambio - nuevo") y la guarda en data/.
+Armado de base diaria de tipos de cambio, bandas y reservas y la guardado en data/.
 
     python actualizar_base.py                 # base completa desde 2003
     python actualizar_base.py --desde 2024-01-01
 
 Salidas:
-    data/base_diaria.csv     una fila por día hábil, todas las series + brechas + variaciones
-    data/base_diaria.xlsx    lo mismo, para abrir en Excel / Power BI
-    data/reservas_netas.csv  reservas netas y todos sus componentes (desde 2024)
-    data/ultimo_dato.json    resumen del último dato de cada serie (para el tablero)
+    data/base_diaria.csv     
+    data/base_diaria.xlsx    
+    data/reservas_netas.csv  
+    data/ultimo_dato.json    
 """
 from __future__ import annotations
 
@@ -77,8 +76,8 @@ def construir(desde: str = "2003-01-01") -> pd.DataFrame:
     df = pd.concat([mon, cam, par, dxy], axis=1, sort=True)
     df.index = pd.to_datetime(df.index)
 
-    # Si una fuente vino vacía se sigue igual (queda la columna sin datos), pero se avisa.
-    # Sin A3500 o sin reservas no tiene sentido publicar: se corta con error.
+    # Si una fuente vino vacía se sigue igual (queda la columna sin datos), pero con advertencia.
+    # Sin A3500 o sin reservas se corta con error.
     vacias = [c for c in df.columns if df[c].isna().all()]
     if vacias:
         print("AVISO: vinieron vacías estas series:", ", ".join(map(str, vacias)))

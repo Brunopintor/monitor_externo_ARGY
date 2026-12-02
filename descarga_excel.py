@@ -23,6 +23,8 @@ FUENTE_LETRA = "Aptos"
 ARS, PCT, MM, MM1, IDX, BRL = "#,##0.00", "0.0%", "#,##0", "#,##0.0", "0.00", "0.0000"
 
 # (columna en data/, nombre, unidad, fuente, formato)
+# Reservas: sólo brutas y RIN. A propósito NO se publican los componentes del cálculo de las netas
+# (pasivos, BOPREAL, encajes, etc.) ni los factores de variación (decisión de Bruno, 02/12/2026).
 HOJA_DOLARES = [
     ("a3500", "Oficial mayorista (A3500)", "$ por USD", "BCRA", ARS),
     ("oficial_minorista", "Oficial minorista (promedio vendedor)", "$ por USD", "BCRA", ARS),
@@ -46,21 +48,6 @@ HOJA_RESERVAS = [
     ("netas_fmi", "RIN 1: reservas internacionales netas (metodología FMI)", "MM USD", "Cálculo propio", MM),
     ("netas_ex_bopreal", "RIN 2: RIN 1 − venc. BOPREAL 12 meses", "MM USD", "Cálculo propio", MM),
     ("netas_ex_bopreal_tesoro", "RIN 3: RIN 2 − depósitos del Tesoro", "MM USD", "Cálculo propio", MM),
-    ("exceso_deg", "Exceso de DEG", "MM USD", "Cálculo propio", MM1),
-    ("swap_china_usd", "Swap con China", "MM USD", "Cálculo propio (BCRA)", MM1),
-    ("bis", "BIS", "MM USD", "Carga manual", MM1),
-    ("encajes_usd", "Encajes en USD", "MM USD", "BCRA", MM1),
-    ("swap_usa", "Swap con EE.UU.", "MM USD", "Carga manual", MM1),
-    ("organismos", "Organismos internacionales", "MM USD", "Carga manual", MM1),
-    ("repos", "REPOs (incl. SEDESA)", "MM USD", "Carga manual", MM1),
-    ("bopreal", "BOPREAL: stock", "MM USD", "Carga manual", MM1),
-    ("bopreal_venc_12m", "BOPREAL: vencimientos próximos 12 meses", "MM USD", "Cálculo propio (cronograma)", MM1),
-    ("dep_tesoro_usd", "Depósitos del Tesoro en USD en el BCRA", "MM USD", "BCRA", MM1),
-    ("var_rrii_compra_divisas", "Var. diaria: compra de divisas", "MM USD", "BCRA", MM1),
-    ("var_rrii_org_internac", "Var. diaria: organismos internacionales", "MM USD", "BCRA", MM1),
-    ("var_rrii_sector_publico", "Var. diaria: sector público", "MM USD", "BCRA", MM1),
-    ("var_rrii_efectivo_minimo", "Var. diaria: efectivo mínimo", "MM USD", "BCRA", MM1),
-    ("var_rrii_otros", "Var. diaria: otros (incl. valuación)", "MM USD", "BCRA", MM1),
 ]
 
 _F_NOMBRE = Font(name=FUENTE_LETRA, bold=True, size=10, color="FFFFFF")
@@ -106,9 +93,8 @@ def generar(base: pd.DataFrame, rn: pd.DataFrame, destino: Path) -> Path:
     wb = Workbook()
     wb.remove(wb.active)
     _hoja(wb, "Dólares", base, HOJA_DOLARES)
-    # Reservas: brutas y factores desde la base (desde 2003); netas y componentes desde rn (desde 2024)
-    res = base[["reservas_brutas"] + [c for c in base if c.startswith("var_rrii_")]].join(
-        rn.drop(columns=["brutas"], errors="ignore"), how="outer")
+    # Reservas: brutas desde la base (desde 2003) y RIN desde rn (desde 2024)
+    res = base[["reservas_brutas"]].join(rn[["netas_fmi", "netas_ex_bopreal", "netas_ex_bopreal_tesoro"]], how="outer")
     _hoja(wb, "Reservas", res, HOJA_RESERVAS)
     wb.properties.creator = "Bruno Pintor · monitor_externo_ARGY"
     destino.parent.mkdir(exist_ok=True)
