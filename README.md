@@ -20,7 +20,14 @@ python actualizar_base.py            # base completa desde 2003 (~45 s)
 python actualizar_base.py --desde 2024-01-01
 ```
 
-Genera `data/base_diaria.csv`, `data/base_diaria.xlsx`, `data/reservas_netas.csv` y `data/ultimo_dato.json`.
+Genera `data/base_diaria.csv`, `data/base_diaria.xlsx` y `data/ultimo_dato.json`.
+
+Los insumos manuales y los componentes de las reservas netas viven en un repo privado aparte
+(`monitor_externo_ARGY_datos`). Para correrlo local hay que clonarlo al lado de este:
+
+```
+gh repo clone Brunopintor/monitor_externo_ARGY_datos ../monitor_externo_ARGY_datos
+```
 
 Después, para el tablero:
 
@@ -149,7 +156,7 @@ de lunes a viernes a las 19:00 (hora argentina) con GitHub Actions (`.github/wor
 baja los datos, arma el tablero, commitea `data/` y `docs/` y publica en GitHub Pages.
 
 - Para correrlo en el momento: pestaña **Actions** del repo → *Actualizar tablero* → **Run workflow**.
-- Para cambiar los insumos manuales: editar `insumos_reservas_netas.xlsx`, commit y push.
+- Para cambiar los insumos manuales: editar `insumos_reservas_netas.xlsx` en el repo privado, commit y push.
 - Antes de tocar algo en la PC: `git pull` (el bot sube datos nuevos todos los días).
 
 Desde el tablero se puede descargar:

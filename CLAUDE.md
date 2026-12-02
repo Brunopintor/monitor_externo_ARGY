@@ -20,7 +20,9 @@ Este proyecto la reemplaza con Python y la API del BCRA. Más adelante va a alim
 | `reservas_netas.py` | Replica la hoja RRII: netas metodología FMI, ex BOPREAL, ex depósitos del Tesoro, sin EFF a precios TMU, líquidas, metas RIN y controles. |
 | `internacionales.py` | DXY desde Yahoo Finance (DX-Y.NYB; no oficial: si falla, avisa y deja la serie vacía). El real sale del BCRA (`BRL` en `MONEDAS`). |
 | `actualizar_base.py` | Script principal. Arma `data/base_diaria.csv/.xlsx` (equivale a la hoja BASE + netas), `data/reservas_netas.csv` y `data/ultimo_dato.json`. |
-| `insumos_reservas_netas.xlsx` | Lo carga Bruno a mano: pasivos que no están en la API (BOPREAL, REPOs+SEDESA, organismos, swap USA, BIS, stock DEG) y parámetros. |
+| `privado.py` | Dónde están los datos privados (repo `monitor_externo_ARGY_datos`): `MONITOR_DATOS_PRIVADOS`, `./privado` (Actions) o `../monitor_externo_ARGY_datos` (local). |
+| `pasivos_auto.py` | Baja del BCRA el balance semanal (organismos y oro) y la planilla FMI mensual en PDF (stock de DEG y REPOs+SEDESA), y los acumula en `pasivos_auto.csv` (repo privado). |
+| `insumos_reservas_netas.xlsx` (repo privado) | Lo carga Bruno a mano: pasivos que no están en la API (BOPREAL, REPOs+SEDESA, organismos, swap USA, BIS, stock DEG) y parámetros. |
 | `tablero.py` | Lee `data/` (no llama APIs), arma el JSON del tablero y lo inserta en la plantilla → `docs/index.html`. |
 | `descarga_excel.py` | Arma `docs/monitor_externo_ARGY.xlsx` (botón "Descargar Excel"): hojas Dólares y Reservas; fila 1 = nombre, fila 2 = unidad · fuente, columna A = fecha. Está en `.gitignore`: se genera en cada corrida y se publica con Pages. |
 | `tablero_plantilla.html` | HTML + ECharts 5.5.1 (CDN). Tiene la marca `/*__DATOS__*/null` que reemplaza `tablero.py`. Los cambios de diseño van acá. |
@@ -80,6 +82,28 @@ AJ control_super   = AI − dep. Tesoro − bopreal
 7. **BOPREAL en Reservas Netas 2 (27/11/2026, decisión de Bruno):** `netas_ex_bopreal` resta los **vencimientos de capital e intereses de los próximos 12 meses** (hoja `bopreal_cronograma`), no el stock. Con esto deja de coincidir con la columna E del Excel (al 24/11/2026: 4.398 contra 5.611 MM). Se controla con el parámetro `bopreal_metodo` (`venc_12m` o `stock`). Las series de metas con el FMI (AH, G, L) siguen con el stock, en `netas_ex_bopreal_stock`, para seguir siendo comparables con el programa. Antes de la primera emisión (stock 0, enero de 2024) los vencimientos dan 0. Ojo: en 2024 el cronograma incluye series emitidas después de cada fecha (p. ej. la Serie 4), así que esos meses están algo sobreestimados.
 6. **Histórico:** las netas se calculan desde 2024. Antes de esa fecha, si hace falta, tomar los valores congelados de la hoja RRII original. No intentar replicar fórmulas viejas.
 
+## Datos privados y pasivos automáticos (desde el 02/12/2026)
+
+- **Dos repos.** El público (`monitor_externo_ARGY`) tiene el código, `data/base_diaria.csv` y el tablero. El privado (`Brunopintor/monitor_externo_ARGY_datos`) tiene `insumos_reservas_netas.xlsx`, `data/reservas_netas.csv` (todos los componentes) y `data/pasivos_auto.csv`. Bruno no quiere publicar los componentes del cálculo de las netas.
+- **El historial del repo público se reescribió el 02/12/2026** para sacar esos dos archivos de todos los commits (push forzado). El respaldo previo quedó en `C:\Users\bruno\proyectos\respaldo_monitor_externo_ARGY_2026-12-02.bundle`.
+- **Workflow:** clona el privado en `privado/` con la deploy key (secreto `DATOS_DEPLOY_KEY`; clave pública "GitHub Actions de monitor_externo_ARGY", con escritura, sólo en el repo privado). Commitea primero los CSV privados y después los públicos.
+- **Local:** el privado está clonado en `C:\Users\bruno\proyectos\monitor_externo_ARGY_datos`. Los insumos se editan ahí, con commit y push.
+- **Pasivos automáticos (`pasivos_auto.py`), en cada corrida diaria:**
+  - **Balance semanal**, de https://www.bcra.gob.ar/estados-resumidos-activos-pasivos-semanales/ (Excel `estados-resumidos-activos-pasivos-bcra-serie-anual-1998-actualidad.xls`, una hoja por año, en miles de pesos):
+    - `organismos` = fila "OBLIGACIONES CON ORGANISMOS INTERNACIONALES" / 1000 / fila "Tipo de Cambio".
+    - `oro` = fila "- Oro (Neto de Previsiones)" / 1000 / "Tipo de Cambio".
+    - Se lee desde 2024: las hojas más viejas tienen otros rótulos.
+  - **Planilla FMI**, de https://www.bcra.gob.ar/normas-especiales-para-la-divulgacion-de-datos-fmi/ (PDF mensual cuyo link cambia todos los meses, `temp1026.pdf` para octubre de 2026; se toma de la página):
+    - Fecha: arriba a la derecha de la página 1.
+    - `stock_deg`: fila "(3) DEG".
+    - `repos` (incluye SEDESA): página 2, fila "egresos relacionados con recompras (-)", columna Total, en positivo.
+    - Se lee con `pypdf` en modo `layout`. El PDF sólo trae el último mes: el histórico se acumula en el CSV.
+  - **Validación:** coincide con la carga manual de Bruno. Organismos al 31/10/2026: 138,13; DEG: 56,79 contra 56,80; REPOs: 2.521,81. El oro del balance difiere menos de 0,05 % de onzas × XAU.
+  - **Combinación (`combinar_pasivos`):** desde el parámetro `pasivos_auto_desde` (01/01/2026) y desde el primer dato automático de cada columna, `organismos`, `stock_deg` y `repos` salen de los datos automáticos y se ignora la hoja `pasivos`. Antes rige la carga manual (histórico validado). Cada valor rige hasta el siguiente.
+  - **Oro:** `oro_metodo = balance` (pedido de Bruno). Rige el último balance semanal; antes del primero, onzas × XAU.
+  - **Sigue siendo manual:** `swap_usa`, `bis`, `sedesa` (sólo para líquidas), stock de `bopreal` (sólo para las series de metas), el cronograma de BOPREAL y los parámetros.
+  - **Si una fuente falla,** avisa y sigue con lo ya guardado en el CSV.
+
 ## Repositorio y publicación (desde el 18/11/2026)
 
 - **Repo:** https://github.com/Brunopintor/monitor_externo_ARGY (público). Rama `main`.
@@ -96,7 +120,7 @@ AJ control_super   = AI − dep. Tesoro − bopreal
 - **Pages se publica desde Actions** (`build_type = workflow`), no desde la rama: así se publica en la misma corrida.
 - **Probado el 18/11/2026:** tardó ~4,5 min (la base, ~3,5 min). Desde GitHub la API del BCRA anduvo sin problemas de certificados y Yahoo respondió.
 - **Antes de trabajar local:** hacer `git pull`, porque el bot commitea `data/` y `docs/` todos los días.
-- **`insumos_reservas_netas.xlsx`:** Bruno lo edita en esta carpeta, hace commit y push, y entra en la próxima corrida; para verlo antes, se corre el workflow a mano.
+- **`insumos_reservas_netas.xlsx`:** Bruno lo edita en el repo privado (`../monitor_externo_ARGY_datos`), hace commit y push, y entra en la próxima corrida; para verlo antes, se corre el workflow a mano.
 - **Dependencias:** `requirements.txt` con rangos acotados (`pandas>=3,<4`, etc.) para que una versión mayor nueva no rompa la corrida.
 - **Si falla una corrida:** GitHub le manda un mail a Bruno. Lo más probable es una caída de la API del BCRA o de ArgentinaDatos; se reintenta a mano. Si el DXY falla, la corrida no se corta: avisa y deja la serie vacía.
 - **Fuentes vacías:** si una serie viene vacía (Yahoo o una moneda del BCRA), la corrida sigue, imprime `AVISO: vinieron vacías estas series: ...` y el KPI no aparece. Sólo corta con error si faltan `a3500` o `reservas_brutas`. El 18/11/2026 una corrida falló por esto, antes del arreglo; la siguiente anduvo.

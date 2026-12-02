@@ -4,7 +4,9 @@ Reservas netas, replicando la hoja RRII del Excel "(2024.03.06) Reservas y tipos
 Insumos:
   - API BCRA (automático): brutas (id 1), encajes USD (1243), depósitos del Tesoro en ME (1266),
     A3500 (5), yuan / DEG / oro (API cambiaria).
-  - insumos_reservas_netas.xlsx (manual): pasivos que no están online + parámetros.
+  - insumos_reservas_netas.xlsx (manual, repo privado): pasivos que no están online + parámetros.
+  - pasivos_auto.csv (repo privado): organismos y oro (balance semanal), DEG y REPOs+SEDESA (planilla
+    FMI mensual). Desde el parámetro pasivos_auto_desde reemplazan esas columnas de la hoja pasivos.
 
 Fórmulas (letra = columna de la hoja RRII original):
   K  exceso_deg        = max(stock_deg − limite_deg × USD/DEG, 0)
@@ -26,7 +28,7 @@ Fórmulas (letra = columna de la hoja RRII original):
   AJ control_super_netas = AI − depósitos Tesoro − bopreal
 
 Uso:
-    python reservas_netas.py              # calcula desde 2024 y guarda data/reservas_netas.csv
+    python reservas_netas.py              # calcula desde 2024 y guarda reservas_netas.csv en el repo privado
 """
 from __future__ import annotations
 
@@ -37,9 +39,12 @@ import pandas as pd
 
 from bcra_api import BCRA, hoy_ar
 
+import privado
+
 AQUI = Path(__file__).parent
-INSUMOS = AQUI / "insumos_reservas_netas.xlsx"
-DATA = AQUI / "data"
+INSUMOS = privado.INSUMOS            # repo privado (ver privado.py)
+# Columnas de la hoja pasivos que se reemplazan por los datos que baja pasivos_auto.py
+COLUMNAS_AUTO = ("organismos", "stock_deg", "repos")
 
 
 def leer_insumos(path: Path = INSUMOS) -> tuple[pd.DataFrame, dict, pd.Series, pd.DataFrame]:
@@ -79,8 +84,39 @@ def vencimientos_bopreal_12m(cron: pd.Series, fechas: pd.DatetimeIndex) -> pd.Se
     return pd.Series(out, index=fechas)
 
 
-def calcular(desde: str = "2024-01-01", api: pd.DataFrame | None = None) -> pd.DataFrame:
+def leer_pasivos_auto(path: Path | None = None) -> pd.DataFrame:
+    path = path or privado.PASIVOS_AUTO_CSV
+    if not Path(path).exists():
+        return pd.DataFrame(columns=["organismos", "oro", "stock_deg", "repos"], dtype=float)
+    return pd.read_csv(path, index_col="fecha", parse_dates=True).astype(float)
+
+
+def combinar_pasivos(pas: pd.DataFrame, auto: pd.DataFrame, desde: pd.Timestamp) -> pd.DataFrame:
+    """Hoja pasivos (manual) + datos automáticos.
+
+    Para cada columna de COLUMNAS_AUTO, desde max(desde, primer dato automático) rigen los
+    valores automáticos y se ignora lo cargado a mano; antes, la carga manual (histórico validado
+    contra el Excel). Cada valor rige hasta el siguiente dato de cualquiera de las dos fuentes.
+    """
+    out = pas.copy()
+    for c in COLUMNAS_AUTO:
+        s = auto[c].dropna() if c in auto else pd.Series(dtype=float)
+        s = s[s.index >= desde]
+        if s.empty:
+            continue
+        corte = s.index.min()
+        out.loc[out.index >= corte, c] = np.nan
+        out = out.reindex(out.index.union(s.index))
+        out.loc[s.index, c] = s
+    # una fila nueva (fecha sólo automática) hereda las demás columnas de la fila manual anterior
+    return out.sort_index().ffill()
+
+
+def calcular(desde: str = "2024-01-01", api: pd.DataFrame | None = None,
+             auto: pd.DataFrame | None = None) -> pd.DataFrame:
     pas, par, oro_man, cron = leer_insumos()
+    auto = leer_pasivos_auto() if auto is None else auto
+    pas = combinar_pasivos(pas, auto, pd.Timestamp(par.get("pasivos_auto_desde", "2026-01-01")))
     ref = par["fecha_ref_tmu"]
     api = datos_api(desde, ref) if api is None else api
 
@@ -98,10 +134,16 @@ def calcular(desde: str = "2024-01-01", api: pd.DataFrame | None = None) -> pd.D
     d[pas.columns] = d[pas.columns].fillna(0)
 
     d["dep_tesoro_usd"] = d["dep_tesoro_me_ars"] / d["a3500"]
-    if str(par.get("oro_metodo", "onzas")).strip().lower() == "manual":
+    metodo_oro = str(par.get("oro_metodo", "onzas")).strip().lower()
+    d["oro"] = float(par["oro_onzas_mm"]) * d["usd_por_onza"]
+    if metodo_oro == "manual":
         d["oro"] = oro_man.reindex(d.index.union(oro_man.index)).ffill().reindex(d.index)
-    else:
-        d["oro"] = float(par["oro_onzas_mm"]) * d["usd_por_onza"]
+    elif metodo_oro == "balance":
+        # oro del balance semanal del BCRA: rige el último dato hasta el balance siguiente;
+        # antes del primer balance disponible, onzas × precio.
+        o = auto["oro"].dropna() if "oro" in auto else pd.Series(dtype=float)
+        if not o.empty:
+            d["oro"] = o.reindex(d.index.union(o.index)).ffill().reindex(d.index).fillna(d["oro"])
 
     d["exceso_deg"] = np.maximum(d["stock_deg"] - par["limite_deg"] * d["usd_por_deg"], 0)          # K
     d["swap_china_usd"] = par["swap_china_cny"] * d["ars_por_cny"] / d["a3500"]                       # P
@@ -142,7 +184,7 @@ SALIDA = ["brutas", "netas_fmi", "netas_ex_bopreal", "netas_ex_bopreal_tesoro", 
           "ajuste_oro_tmu", "ajuste_deg_tmu", "ajuste_yuan_tmu"]
 
 if __name__ == "__main__":
-    DATA.mkdir(exist_ok=True)
     rn = calcular()[SALIDA]
-    rn.to_csv(DATA / "reservas_netas.csv", float_format="%.2f")
+    privado.RESERVAS_NETAS_CSV.parent.mkdir(parents=True, exist_ok=True)
+    rn.to_csv(privado.RESERVAS_NETAS_CSV, float_format="%.2f")
     print(rn.tail(5)[["brutas", "netas_fmi", "netas_ex_bopreal", "netas_ex_bopreal_tesoro", "liquidas"]].round(0))

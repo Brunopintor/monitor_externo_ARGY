@@ -89,7 +89,7 @@ def _hoja(wb: Workbook, titulo: str, df: pd.DataFrame, columnas: list[tuple]) ->
 
 
 def generar(base: pd.DataFrame, rn: pd.DataFrame, destino: Path) -> Path:
-    """base = data/base_diaria.csv, rn = data/reservas_netas.csv (ambos indexados por fecha)."""
+    """base = data/base_diaria.csv, rn = reservas_netas.csv del repo privado (ambos indexados por fecha)."""
     wb = Workbook()
     wb.remove(wb.active)
     _hoja(wb, "Dólares", base, HOJA_DOLARES)

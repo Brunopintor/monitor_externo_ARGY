@@ -7,7 +7,7 @@ Armado de base diaria de tipos de cambio, bandas y reservas y la guardado en dat
 Salidas:
     data/base_diaria.csv     
     data/base_diaria.xlsx    
-    data/reservas_netas.csv  
+    <privado>/data/reservas_netas.csv y pasivos_auto.csv (repo privado, ver privado.py): 
     data/ultimo_dato.json    
 """
 from __future__ import annotations
@@ -21,7 +21,9 @@ import pandas as pd
 
 from bcra_api import BCRA, hoy_ar
 import internacionales
+import pasivos_auto
 import paralelos
+import privado
 import reservas_netas
 
 # ---- Series de la API monetaria (id -> nombre de columna). Buscar más con BCRA().buscar("texto")
@@ -123,9 +125,12 @@ if __name__ == "__main__":
     a = ap.parse_args()
     DATA.mkdir(exist_ok=True)
     df = construir(a.desde)
-    print("Reservas netas (API + insumos_reservas_netas.xlsx)...")
+    print("Pasivos automáticos (balance semanal y planilla FMI del BCRA)...")
+    pasivos_auto.actualizar(privado.PASIVOS_AUTO_CSV)
+    print("Reservas netas (API + insumos + pasivos automáticos)...")
     rn = reservas_netas.calcular(desde="2024-01-01")[reservas_netas.SALIDA]
-    rn.to_csv(DATA / "reservas_netas.csv", float_format="%.2f")
+    # con todos los componentes: va al repo privado, no al público
+    rn.to_csv(privado.RESERVAS_NETAS_CSV, float_format="%.2f")
     netas = ["netas_fmi", "netas_ex_bopreal", "netas_ex_bopreal_tesoro", "liquidas", "var_vs_meta_rin"]
     df = df.join(rn[netas])
     df.to_csv(DATA / "base_diaria.csv", float_format="%.6f")

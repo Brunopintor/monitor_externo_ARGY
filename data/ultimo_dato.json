@@ -101,7 +101,7 @@
  },
  "dxy": {
   "fecha": "2026-12-02",
-  "valor": 104.866997
+  "valor": 104.843002
  },
  "dep_tesoro_me_usd": {
   "fecha": "2026-11-27",
@@ -161,22 +161,22 @@
  },
  "netas_fmi": {
   "fecha": "2026-11-27",
-  "valor": 9140.895007
+  "valor": 9177.355373
  },
  "netas_ex_bopreal": {
   "fecha": "2026-11-27",
-  "valor": 6378.045007
+  "valor": 6414.505373
  },
  "netas_ex_bopreal_tesoro": {
   "fecha": "2026-11-27",
-  "valor": 6265.578401
+  "valor": 6302.038767
  },
  "liquidas": {
   "fecha": "2026-11-27",
-  "valor": 26330.275493
+  "valor": 26561.095373
  },
  "var_vs_meta_rin": {
   "fecha": "2026-11-27",
-  "valor": 11436.365007
+  "valor": 11472.825373
  }
 }
