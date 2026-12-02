@@ -4,7 +4,7 @@ Arma el tablero HTML (docs/index.html) a partir de lo que dejó actualizar_base.
     python actualizar_base.py      # primero, baja y calcula todo
     python tablero.py              # después, arma el tablero
 
-No llama a ninguna API: sólo lee data/base_diaria.csv y data/reservas_netas.csv,
+No llama a ninguna API: sólo lee data/base_diaria.csv y reservas_netas.csv (repo privado),
 prepara los datos en JSON y los inserta en tablero_plantilla.html (ECharts).
 También genera la planilla de descarga (docs/monitor_externo_ARGY.xlsx, ver descarga_excel.py).
 """
@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 import descarga_excel
+import privado
 
 AQUI = Path(__file__).parent
 DATA = AQUI / "data"
@@ -86,7 +87,7 @@ PASOS_NETAS_FMI = {
 
 def leer() -> tuple[pd.DataFrame, pd.DataFrame]:
     base = pd.read_csv(DATA / "base_diaria.csv", index_col=0, parse_dates=True)
-    rn = pd.read_csv(DATA / "reservas_netas.csv", index_col=0, parse_dates=True)
+    rn = pd.read_csv(privado.RESERVAS_NETAS_CSV, index_col=0, parse_dates=True)   # repo privado
     return base, rn
 
 

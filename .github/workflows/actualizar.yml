@@ -29,6 +29,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Datos privados (insumos y componentes de las reservas netas): repo aparte, con deploy key
+      - name: Traer datos privados
+        uses: actions/checkout@v4
+        with:
+          repository: Brunopintor/monitor_externo_ARGY_datos
+          ssh-key: ${{ secrets.DATOS_DEPLOY_KEY }}
+          path: privado
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -37,13 +45,26 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
-      - name: Actualizar base (BCRA, paralelos, DXY, reservas netas)
+      - name: Actualizar base (BCRA, paralelos, DXY, pasivos automáticos, reservas netas)
         run: python actualizar_base.py
 
       - name: Armar tablero
         run: python tablero.py
 
-      - name: Commitear datos nuevos
+      - name: Commitear datos privados
+        working-directory: privado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "Sin cambios en los datos privados."
+          else
+            git commit -m "Datos al $(TZ=America/Argentina/Buenos_Aires date +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: Commitear datos públicos
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

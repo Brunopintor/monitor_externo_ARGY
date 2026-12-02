@@ -6,5 +6,11 @@ desktop.ini
 # Se regenera en cada corrida y es binario: no vale la pena versionarlo
 data/base_diaria.xlsx
 
+# Datos privados: viven en el repo privado monitor_externo_ARGY_datos (ver privado.py)
+privado/
+insumos_reservas_netas.xlsx
+data/reservas_netas.csv
+data/pasivos_auto.csv
+
 # Planilla de descarga: la genera tablero.py en cada corrida y se publica sin versionarla
 docs/*.xlsx
