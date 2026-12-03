@@ -101,6 +101,7 @@ AJ control_super   = AI − dep. Tesoro − bopreal
   - **Validación:** coincide con la carga manual de Bruno. Organismos al 31/10/2026: 138,13; DEG: 56,79 contra 56,80; REPOs: 2.521,81. El oro del balance difiere menos de 0,05 % de onzas × XAU.
   - **Combinación (`combinar_pasivos`):** desde el parámetro `pasivos_auto_desde` (01/01/2026) y desde el primer dato automático de cada columna, `organismos`, `stock_deg` y `repos` salen de los datos automáticos y se ignora la hoja `pasivos`. Antes rige la carga manual (histórico validado). Cada valor rige hasta el siguiente.
   - **Oro:** `oro_metodo = balance` (pedido de Bruno). Rige el último balance semanal; antes del primero, onzas × XAU.
+  - **SEDESA en líquidas (criterio de Bruno, 03/12/2026):** las líquidas restan `sedesa` mientras la serie tiene dato y, desde que queda en 0 (31/01/2026), restan `repos` (REPOs+SEDESA). Está en la columna `sedesa_liquidas`. Las RIN no cambian, porque `repos` siempre incluyó SEDESA. Las líquidas no se publican.
   - **Sigue siendo manual:** `swap_usa`, `bis`, `sedesa` (sólo para líquidas), stock de `bopreal` (sólo para las series de metas), el cronograma de BOPREAL y los parámetros.
   - **Si una fuente falla,** avisa y sigue con lo ya guardado en el CSV.
 

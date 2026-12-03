@@ -22,7 +22,9 @@ Fórmulas (letra = columna de la hoja RRII original):
         oro × (precio_ref/precio_t) − oro,  ídem DEG y swap China (CNY por USD)
   G  netas_sin_eff_tmu = AH + M + N + O
   AH rin_sin_fmi_2025  = netas_ex_bopreal_stock − desembolsos FMI EFF 2025 (cada uno desde su fecha)
-  H  liquidas          = brutas − stock_deg + swap_china_activado − oro − P − sedesa
+  H  liquidas          = brutas − stock_deg + swap_china_activado − oro − P − sedesa_liquidas
+        sedesa_liquidas = SEDESA mientras haya dato; desde que la serie de SEDESA queda en 0
+        (31/01/2026), REPOs+SEDESA (criterio de Bruno, 03/12/2026).
   L  var_vs_meta_rin   = netas_ex_bopreal_stock − rin_base_metas
   AI control_netas     = D + encajes − encajes (3 días hábiles antes)
   AJ control_super_netas = AI − depósitos Tesoro − bopreal
@@ -168,8 +170,11 @@ def calcular(desde: str = "2024-01-01", api: pd.DataFrame | None = None,
     d["rin_sin_fmi_2025"] = d["netas_ex_bopreal_stock"] - fmi                                         # AH
     d["netas_sin_eff_tmu"] = d["rin_sin_fmi_2025"] + d["ajuste_oro_tmu"] + d["ajuste_deg_tmu"] + d["ajuste_yuan_tmu"]  # G
 
+    # SEDESA dejó de cargarse por separado (queda en 0): desde ahí se resta REPOs+SEDESA
+    se_termino_sedesa = (d["sedesa"] == 0) & (d["sedesa"].cummax() > 0)
+    d["sedesa_liquidas"] = d["sedesa"].where(~se_termino_sedesa, d["repos"])
     d["liquidas"] = (d["brutas"] - d["stock_deg"] + par["swap_china_activado_usd"] - d["oro"]
-                     - d["swap_china_usd"] - d["sedesa"])                                             # H
+                     - d["swap_china_usd"] - d["sedesa_liquidas"])                                    # H
     d["var_vs_meta_rin"] = d["netas_ex_bopreal_stock"] - par["rin_base_metas"]                        # L
     d["control_netas"] = d["netas_fmi"] + d["encajes_usd"] - d["encajes_usd"].shift(3)               # AI
     d["control_super_netas"] = d["control_netas"] - d["dep_tesoro_usd"] - d["bopreal"]               # AJ
@@ -180,7 +185,7 @@ def calcular(desde: str = "2024-01-01", api: pd.DataFrame | None = None,
 SALIDA = ["brutas", "netas_fmi", "netas_ex_bopreal", "netas_ex_bopreal_tesoro", "netas_sin_eff_tmu",
           "rin_sin_fmi_2025", "liquidas", "var_vs_meta_rin", "control_netas", "control_super_netas",
           "exceso_deg", "swap_china_usd", "encajes_usd", "dep_tesoro_usd", "oro", "stock_deg", "swap_usa",
-          "bis", "sedesa", "bopreal", "bopreal_venc_12m", "bopreal_restado", "netas_ex_bopreal_stock", "organismos", "repos",
+          "bis", "sedesa", "sedesa_liquidas", "bopreal", "bopreal_venc_12m", "bopreal_restado", "netas_ex_bopreal_stock", "organismos", "repos",
           "ajuste_oro_tmu", "ajuste_deg_tmu", "ajuste_yuan_tmu"]
 
 if __name__ == "__main__":
