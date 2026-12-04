@@ -8,12 +8,12 @@
   "valor": 1643.53
  },
  "banda_inferior": {
-  "fecha": "2026-12-03",
-  "valor": 696.94
+  "fecha": "2026-12-04",
+  "valor": 696.44
  },
  "banda_superior": {
-  "fecha": "2026-12-03",
-  "valor": 1993.31
+  "fecha": "2026-12-04",
+  "valor": 1994.71
  },
  "reservas_brutas": {
   "fecha": "2026-11-30",
@@ -76,32 +76,32 @@
   "valor": 286.270347
  },
  "mep_venta": {
-  "fecha": "2026-12-02",
-  "valor": 1653.5
+  "fecha": "2026-12-03",
+  "valor": 1662.3
  },
  "ccl_venta": {
-  "fecha": "2026-12-02",
-  "valor": 1742.9
+  "fecha": "2026-12-03",
+  "valor": 1750.6
  },
  "blue_compra": {
-  "fecha": "2026-12-02",
-  "valor": 1650.0
+  "fecha": "2026-12-03",
+  "valor": 1645.0
  },
  "blue_venta": {
-  "fecha": "2026-12-02",
-  "valor": 1670.0
+  "fecha": "2026-12-03",
+  "valor": 1665.0
  },
  "tarjeta_venta": {
-  "fecha": "2026-12-02",
+  "fecha": "2026-12-03",
   "valor": 2138.5
  },
  "cripto_venta": {
-  "fecha": "2026-12-02",
-  "valor": 1738.65
+  "fecha": "2026-12-03",
+  "valor": 1742.95
  },
  "dxy": {
-  "fecha": "2026-12-03",
-  "valor": 105.052002
+  "fecha": "2026-12-04",
+  "valor": 105.275002
  },
  "dep_tesoro_me_usd": {
   "fecha": "2026-11-30",
@@ -124,8 +124,8 @@
   "valor": 5.651985
  },
  "canje_ccl_mep": {
-  "fecha": "2026-12-02",
-  "valor": 0.054067
+  "fecha": "2026-12-03",
+  "valor": 0.053119
  },
  "dist_banda_sup": {
   "fecha": "2026-12-02",
@@ -144,16 +144,16 @@
   "valor": 0.001188
  },
  "var_d_mep_venta": {
-  "fecha": "2026-12-02",
-  "valor": -0.008931
+  "fecha": "2026-12-03",
+  "valor": 0.005322
  },
  "var_d_ccl_venta": {
-  "fecha": "2026-12-02",
-  "valor": -0.005535
+  "fecha": "2026-12-03",
+  "valor": 0.004418
  },
  "var_d_blue_venta": {
-  "fecha": "2026-12-02",
-  "valor": -0.005952
+  "fecha": "2026-12-03",
+  "valor": -0.002994
  },
  "var_d_reservas_brutas": {
   "fecha": "2026-11-30",
