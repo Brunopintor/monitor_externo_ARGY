@@ -1,182 +1,182 @@
 {
  "a3500": {
-  "fecha": "2026-12-14",
-  "valor": 1629.4082
+  "fecha": "2026-12-15",
+  "valor": 1627.9758
  },
  "oficial_minorista": {
-  "fecha": "2026-12-14",
-  "valor": 1654.51
+  "fecha": "2026-12-15",
+  "valor": 1653.98
  },
  "banda_inferior": {
-  "fecha": "2026-12-15",
-  "valor": 690.96
+  "fecha": "2026-12-16",
+  "valor": 690.47
  },
  "banda_superior": {
-  "fecha": "2026-12-15",
-  "valor": 2010.17
+  "fecha": "2026-12-16",
+  "valor": 2011.58
  },
  "reservas_brutas": {
-  "fecha": "2026-12-10",
-  "valor": 49601.0
+  "fecha": "2026-12-11",
+  "valor": 49688.0
  },
  "encajes_usd": {
-  "fecha": "2026-12-10",
-  "valor": 16732.9058
+  "fecha": "2026-12-11",
+  "valor": 16941.6973
  },
  "dep_tesoro_me_ars": {
-  "fecha": "2026-12-10",
-  "valor": 952126.0
+  "fecha": "2026-12-11",
+  "valor": 867380.0
  },
  "var_rrii_compra_divisas": {
-  "fecha": "2026-12-09",
-  "valor": 65.55
+  "fecha": "2026-12-10",
+  "valor": 0.0
  },
  "var_rrii_org_internac": {
-  "fecha": "2026-12-09",
-  "valor": 43.8344
+  "fecha": "2026-12-10",
+  "valor": 179.3679
  },
  "var_rrii_sector_publico": {
-  "fecha": "2026-12-09",
-  "valor": -0.001
+  "fecha": "2026-12-10",
+  "valor": 44.72
  },
  "var_rrii_efectivo_minimo": {
-  "fecha": "2026-12-09",
-  "valor": -65.5064
+  "fecha": "2026-12-10",
+  "valor": 30.4794
  },
  "var_rrii_otros": {
-  "fecha": "2026-12-09",
-  "valor": 17.9958
+  "fecha": "2026-12-10",
+  "valor": 24.8738
  },
  "usd_por_cny": {
-  "fecha": "2026-12-14",
-  "valor": 0.149316
+  "fecha": "2026-12-15",
+  "valor": 0.149225
  },
  "ars_por_cny": {
-  "fecha": "2026-12-14",
-  "valor": 243.235979
+  "fecha": "2026-12-15",
+  "valor": 242.490263
  },
  "usd_por_deg": {
-  "fecha": "2026-12-14",
-  "valor": 1.3315
+  "fecha": "2026-12-15",
+  "valor": 1.33004
  },
  "ars_por_deg": {
-  "fecha": "2026-12-14",
-  "valor": 2169.0135
+  "fecha": "2026-12-15",
+  "valor": 2161.315
  },
  "usd_por_onza_oro": {
-  "fecha": "2026-12-14",
-  "valor": 3662.72
+  "fecha": "2026-12-15",
+  "valor": 3720.78
  },
  "usd_por_brl": {
-  "fecha": "2026-12-14",
-  "valor": 0.172924
+  "fecha": "2026-12-15",
+  "valor": 0.17293
  },
  "ars_por_brl": {
-  "fecha": "2026-12-14",
-  "valor": 281.692576
+  "fecha": "2026-12-15",
+  "valor": 281.010601
  },
  "mep_venta": {
-  "fecha": "2026-12-14",
-  "valor": 1665.4
+  "fecha": "2026-12-15",
+  "valor": 1665.1
  },
  "ccl_venta": {
-  "fecha": "2026-12-14",
-  "valor": 1761.2
+  "fecha": "2026-12-15",
+  "valor": 1761.8
  },
  "blue_compra": {
-  "fecha": "2026-12-14",
-  "valor": 1660.0
+  "fecha": "2026-12-15",
+  "valor": 1685.0
  },
  "blue_venta": {
-  "fecha": "2026-12-14",
-  "valor": 1680.0
+  "fecha": "2026-12-15",
+  "valor": 1705.0
  },
  "tarjeta_venta": {
-  "fecha": "2026-12-14",
+  "fecha": "2026-12-15",
   "valor": 2151.5
  },
  "cripto_venta": {
-  "fecha": "2026-12-14",
-  "valor": 1758.3
+  "fecha": "2026-12-15",
+  "valor": 1761.27
  },
  "dxy": {
-  "fecha": "2026-12-15",
-  "valor": 105.903999
+  "fecha": "2026-12-16",
+  "valor": 106.208
  },
  "dep_tesoro_me_usd": {
-  "fecha": "2026-12-10",
-  "valor": 584.811112
+  "fecha": "2026-12-11",
+  "valor": 532.416105
  },
  "brecha_mep": {
-  "fecha": "2026-12-14",
-  "valor": 0.022089
+  "fecha": "2026-12-15",
+  "valor": 0.022804
  },
  "brecha_ccl": {
-  "fecha": "2026-12-14",
-  "valor": 0.080883
+  "fecha": "2026-12-15",
+  "valor": 0.082203
  },
  "brecha_blue": {
-  "fecha": "2026-12-14",
-  "valor": 0.031049
+  "fecha": "2026-12-15",
+  "valor": 0.047313
  },
  "brl_por_usd": {
-  "fecha": "2026-12-14",
-  "valor": 5.782887
+  "fecha": "2026-12-15",
+  "valor": 5.782687
  },
  "canje_ccl_mep": {
-  "fecha": "2026-12-14",
-  "valor": 0.057524
+  "fecha": "2026-12-15",
+  "valor": 0.058075
  },
  "dist_banda_sup": {
-  "fecha": "2026-12-14",
-  "valor": 0.232816
+  "fecha": "2026-12-15",
+  "valor": 0.234767
  },
  "posicion_en_banda": {
-  "fecha": "2026-12-14",
-  "valor": 0.712023
+  "fecha": "2026-12-15",
+  "valor": 0.710286
  },
  "var_d_a3500": {
-  "fecha": "2026-12-14",
-  "valor": 0.000165
+  "fecha": "2026-12-15",
+  "valor": -0.000879
  },
  "var_d_oficial_minorista": {
-  "fecha": "2026-12-14",
-  "valor": 1.2e-05
+  "fecha": "2026-12-15",
+  "valor": -0.00032
  },
  "var_d_mep_venta": {
-  "fecha": "2026-12-14",
-  "valor": 0.003797
+  "fecha": "2026-12-15",
+  "valor": -0.00018
  },
  "var_d_ccl_venta": {
-  "fecha": "2026-12-14",
-  "valor": 0.00279
+  "fecha": "2026-12-15",
+  "valor": 0.000341
  },
  "var_d_blue_venta": {
-  "fecha": "2026-12-14",
-  "valor": 0.005988
+  "fecha": "2026-12-15",
+  "valor": 0.014881
  },
  "var_d_reservas_brutas": {
-  "fecha": "2026-12-10",
-  "valor": 280.0
+  "fecha": "2026-12-11",
+  "valor": 87.0
  },
  "netas_fmi": {
-  "fecha": "2026-12-10",
-  "valor": 10069.500914
+  "fecha": "2026-12-11",
+  "valor": 9959.350305
  },
  "netas_ex_bopreal": {
-  "fecha": "2026-12-10",
-  "valor": 7306.650914
+  "fecha": "2026-12-11",
+  "valor": 7196.500305
  },
  "netas_ex_bopreal_tesoro": {
-  "fecha": "2026-12-10",
-  "valor": 6721.839802
+  "fecha": "2026-12-11",
+  "valor": 6664.0842
  },
  "liquidas": {
-  "fecha": "2026-12-10",
-  "valor": 24590.788014
+  "fecha": "2026-12-11",
+  "valor": 24689.428905
  },
  "var_vs_meta_rin": {
-  "fecha": "2026-12-10",
-  "valor": 12364.970914
+  "fecha": "2026-12-11",
+  "valor": 12254.820305
  }
 }
