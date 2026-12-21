@@ -52,6 +52,25 @@ def hoy_ar() -> date:
     """
     return datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
 
+URL_MINORISTA = "https://www.bcra.gob.ar/api/endpoints/cierre-de-cotizaciones.php"
+
+
+def minorista_referencia(moneda: int = 2, timeout: int = 60) -> pd.DataFrame:
+    """Tipo de cambio minorista de referencia de CABA (Com. B 9791), comprador y vendedor.
+
+    Es la "Serie histórica de cierre de cotizaciones" de la web del BCRA (no está en la API de
+    estadísticas): https://www.bcra.gob.ar/cierre-de-cotizaciones-resultado/?category=2
+    moneda: 2 = dólar estadounidense, 98 = euro. Serie diaria desde junio de 2010.
+    """
+    r = requests.get(URL_MINORISTA, params={"category": moneda, "lang": "es"},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=timeout)
+    r.raise_for_status()
+    filas = r.json()["data"]["filas"]
+    df = pd.DataFrame(filas)
+    df["fecha"] = pd.to_datetime(df["fecha_iso"])
+    return df.set_index("fecha")[["comprador", "vendedor"]].astype(float).sort_index()
+
+
 class BCRA:
     def __init__(self, timeout: int = 30, reintentos: int = 3, verify=True):
         # verify: en algunas PCs con Windows la cadena de certificados del BCRA falla;

@@ -28,6 +28,8 @@ ARS, PCT, MM, MM1, IDX, BRL = "#,##0.00", "0.0%", "#,##0", "#,##0.0", "0.00", "0
 HOJA_DOLARES = [
     ("a3500", "Oficial mayorista (A3500)", "$ por USD", "BCRA", ARS),
     ("oficial_minorista", "Oficial minorista (promedio vendedor)", "$ por USD", "BCRA", ARS),
+    ("minorista_compra", "Oficial minorista comprador (B 9791)", "$ por USD", "BCRA", "#,##0.000"),
+    ("minorista_venta", "Oficial minorista vendedor (B 9791)", "$ por USD", "BCRA", "#,##0.000"),
     ("mep_venta", "MEP (venta)", "$ por USD", "ArgentinaDatos / DolarApi", ARS),
     ("ccl_venta", "CCL (venta)", "$ por USD", "ArgentinaDatos / DolarApi", ARS),
     ("blue_venta", "Blue (venta)", "$ por USD", "ArgentinaDatos / DolarApi", ARS),
@@ -88,6 +90,90 @@ def _hoja(wb: Workbook, titulo: str, df: pd.DataFrame, columnas: list[tuple]) ->
     ws.freeze_panes = "B3"
 
 
+# ---------------------------------------------------------------------------------------------
+# Hoja BASE: copia exacta del formato de la hoja BASE de "(2024.03.06) Reservas y tipos de cambio -
+# nuevo.xlsx" (30 columnas, A a AD), para que Bruno pueda vincular su Excel a esta descarga celda por
+# celda. Fila 1 = bloques, fila 2 = encabezados, datos desde la fila 3 con LAS MISMAS FILAS que su
+# BASE (mismo calendario). Todo va como valor, no como fórmula: así el vínculo lee los números aunque
+# este archivo esté cerrado.
+# ---------------------------------------------------------------------------------------------
+ENCABEZADO_BASE = [
+    "Mes", "Dia", "A3500", "Oficial promedio", "Oficial compra", "Oficial venta", "Banda baja", "Banda alta",
+    "MEP", "CCL", "Solidario", "Turista", "Blue compra", "Blue venta", "dólar-cny", "cny-peso", "deg-peso",
+    "deg-dólar", "Oro", "Reservas Brutas", "Reservas Netas", "Reservas Netas + BOP25",
+    "Diaria Mayorista A3500", "Diaria Oficial compra", "Diaria oficial venta", "Diaria Mep", "Diaria CCL",
+    "Diaria Solidario", "Diaria blue compra", "Diaria Blue venta",
+]
+BLOQUES_BASE = {1: "Tipo de cambio", 20: "RRII", 23: "Variaciones Diarias"}   # columna (1 = A) -> título
+# Días que la BASE original tiene y la base diaria no (un sábado y un feriado): se dejan vacíos para
+# que cada fecha quede en la misma fila que en el Excel de Bruno.
+FECHAS_EXTRA_BASE = ["2023-04-01", "2023-05-01"]
+SOLIDARIO_DESDE = "2024-12-23"   # desde acá el Excel calcula el solidario como oficial venta × 1,3
+# columna de la variación diaria -> columna sobre la que se calcula (letras de la hoja)
+VARIACIONES_BASE = {"W": "C", "X": "E", "Y": "F", "Z": "I", "AA": "J", "AB": "K", "AC": "M", "AD": "N"}
+
+
+def _tabla_base(base: pd.DataFrame, rn: pd.DataFrame) -> pd.DataFrame:
+    idx = base.index.union(pd.DatetimeIndex(FECHAS_EXTRA_BASE))
+    b = base.reindex(idx)
+    netas = rn.reindex(idx)
+    t = pd.DataFrame(index=idx)
+    t["A"] = [f"1/{f.month}/{f.year}" for f in idx]          # como el CONCATENATE("1/",MES,"/",AÑO)
+    t["B"] = idx
+    t["C"] = b["a3500"]
+    t["E"] = b.get("minorista_compra")
+    t["F"] = b.get("minorista_venta")
+    t["D"] = (t["E"] + t["F"]) / 2                           # "Oficial promedio" = (compra + venta) / 2
+    t = t[["A", "B", "C", "D", "E", "F"]]
+    t["G"] = b["banda_inferior"]
+    t["H"] = b["banda_superior"]
+    t["I"] = b["mep_venta"]
+    t["J"] = b["ccl_venta"]
+    # Solidario: =F*1,3 como en el Excel, sólo desde que rige ese recargo. Antes el Excel usó otros
+    # (1,75; 1,65; 1,6...) y no se reconstruye: la columna queda vacía.
+    t["K"] = (t["F"] * 1.3).where(t.index >= pd.Timestamp(SOLIDARIO_DESDE))
+    t["L"] = None                                            # turista: el Excel ya no lo carga
+    t["M"] = b["blue_compra"]
+    t["N"] = b["blue_venta"]
+    t["O"] = 1 / b["usd_por_cny"]
+    t["P"] = b["ars_por_cny"]
+    t["Q"] = b["ars_por_deg"]
+    t["R"] = b["usd_por_deg"]
+    t["S"] = b["usd_por_onza_oro"]
+    t["T"] = b["reservas_brutas"]
+    t["U"] = netas.get("netas_fmi")                          # "Reservas Netas" del Excel = RIN 1
+    t["V"] = netas.get("netas_ex_bopreal_stock")             # ex BOPREAL con el stock, como el Excel
+    for var, col in VARIACIONES_BASE.items():
+        t[var] = t[col] / t[col].shift(1) - 1                 # fila contra fila anterior, como el Excel
+    return t
+
+
+def _hoja_base(wb: Workbook, base: pd.DataFrame, rn: pd.DataFrame) -> None:
+    t = _tabla_base(base, rn)
+    ws = wb.create_sheet("BASE")
+    for col, titulo in BLOQUES_BASE.items():
+        c = ws.cell(row=1, column=col, value=titulo)
+        c.font = Font(name=FUENTE_LETRA, bold=True, size=10)
+    for j, nombre in enumerate(ENCABEZADO_BASE, start=1):
+        c = ws.cell(row=2, column=j, value=nombre)
+        c.font, c.fill, c.alignment = _F_NOMBRE, _RELLENO_NOMBRE, _AJUSTE
+        ws.column_dimensions[get_column_letter(j)].width = 11 if j > 2 else 10
+    ws.row_dimensions[2].height = 30
+    formatos = {"B": "dd/mm/yyyy", "E": "#,##0.000", "F": "#,##0.000", "O": "0.0000", "P": "#,##0.00",
+                "Q": "#,##0.00", "R": "0.0000", "S": "#,##0.00", "T": "#,##0", "U": "#,##0", "V": "#,##0"}
+    for v in VARIACIONES_BASE:
+        formatos[v] = "0.00%"
+    columnas = list(t.columns)
+    for i, fila in enumerate(t.itertuples(index=False), start=3):
+        for j, (letra, v) in enumerate(zip(columnas, fila), start=1):
+            if v is None or (not isinstance(v, str) and pd.isna(v)):
+                continue
+            c = ws.cell(row=i, column=j, value=v.to_pydatetime() if letra == "B" else v if letra == "A" else float(v))
+            c.font = _F_DATO
+            c.number_format = formatos.get(letra, "#,##0.00")
+    ws.freeze_panes = "C3"
+
+
 def generar(base: pd.DataFrame, rn: pd.DataFrame, destino: Path) -> Path:
     """base = data/base_diaria.csv, rn = reservas_netas.csv del repo privado (ambos indexados por fecha)."""
     wb = Workbook()
@@ -96,6 +182,7 @@ def generar(base: pd.DataFrame, rn: pd.DataFrame, destino: Path) -> Path:
     # Reservas: brutas desde la base (desde 2003) y RIN desde rn (desde 2024)
     res = base[["reservas_brutas"]].join(rn[["netas_fmi", "netas_ex_bopreal", "netas_ex_bopreal_tesoro"]], how="outer")
     _hoja(wb, "Reservas", res, HOJA_RESERVAS)
+    _hoja_base(wb, base, rn)   # formato de la hoja BASE del Excel original
     wb.properties.creator = "Bruno Pintor · monitor_externo_ARGY"
     destino.parent.mkdir(exist_ok=True)
     wb.save(destino)

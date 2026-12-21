@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from bcra_api import BCRA, hoy_ar
+from bcra_api import BCRA, hoy_ar, minorista_referencia
 import internacionales
 import pasivos_auto
 import paralelos
@@ -72,10 +72,19 @@ def construir(desde: str = "2003-01-01") -> pd.DataFrame:
     par = paralelos.historicos()
     par = par[["mep_venta", "ccl_venta", "blue_compra", "blue_venta", "tarjeta_venta", "cripto_venta"]]
 
+    print("Minorista de referencia B 9791, comprador y vendedor (web del BCRA)...")
+    try:
+        mino = minorista_referencia().rename(columns={"comprador": "minorista_compra",
+                                                      "vendedor": "minorista_venta"})
+    except Exception as e:  # noqa: BLE001 — no es una serie crítica: se sigue sin ella
+        print("AVISO: no se pudo bajar el minorista comprador/vendedor:", e)
+        mino = pd.DataFrame(columns=["minorista_compra", "minorista_venta"], dtype=float,
+                            index=pd.DatetimeIndex([]))
+
     print("DXY (Yahoo Finance)...")
     dxy = internacionales.dxy(desde)
 
-    df = pd.concat([mon, cam, par, dxy], axis=1, sort=True)
+    df = pd.concat([mon, cam, par, mino, dxy], axis=1, sort=True)
     df.index = pd.to_datetime(df.index)
 
     # Si una fuente vino vacía se sigue igual (queda la columna sin datos), pero con advertencia.
