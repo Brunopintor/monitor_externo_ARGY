@@ -103,7 +103,12 @@ def combinar_pasivos(pas: pd.DataFrame, auto: pd.DataFrame, desde: pd.Timestamp)
     out = pas.copy()
     for c in COLUMNAS_AUTO:
         s = auto[c].dropna() if c in auto else pd.Series(dtype=float)
+        # el último dato automático anterior a `desde` rige desde `desde` (si no, los primeros días
+        # quedan con la carga manual hasta la primera publicación posterior)
+        previo = s[s.index < desde]
         s = s[s.index >= desde]
+        if not previo.empty and desde not in s.index:
+            s = pd.concat([pd.Series({desde: previo.iloc[-1]}), s])
         if s.empty:
             continue
         corte = s.index.min()
