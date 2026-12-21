@@ -114,6 +114,8 @@ h2 { font-size: 18px; font-weight: 600; margin: 36px 0 12px; }
 .kpi.malo { background: var(--malo-fondo); border-color: var(--malo-borde); }
 .var-bueno { color: var(--bueno-txt) !important; }
 .var-malo { color: var(--malo-txt) !important; }
+.kpi .estimado { font-size: 12px; color: var(--ink-2); margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--axis); }
+.kpi .estimado b { font-weight: 600; color: var(--ink); }
 .kpi svg { display: block; width: 100%; height: 34px; margin-top: 8px; overflow: visible; }
 
 /* Tarjetas de gráficos */
@@ -366,6 +368,7 @@ function kpis() {
       el.innerHTML = `<div class="etq"><span>${k.etiqueta}${ast}</span><span class="fecha">al ${fCorta(k.fecha)}</span></div>
         <div class="val">${f.val(k.valor)}</div>
         ${k.ayuda ? `<div class="ayuda">${k.ayuda}</div>` : ""}
+        ${k.estimado ? `<div class="estimado" title="Último dato oficial más compras de divisas informadas por el BCRA (${F.mmS(k.estimado.compras)} MM); el resto, constante">Estimado al ${fCorta(k.estimado.fecha)}: <b>${f.val(k.estimado.valor)}</b></div>` : ""}
         <div class="vars"><span><b>Día</b>${v(k.var_dia, dec)}</span><span><b>Mes</b>${v(k.var_mes, 1)}</span></div>
         ${spark(k.spark)}`;
       grid.appendChild(el);
@@ -411,7 +414,13 @@ function tooltipEje(fmtValor) {
       if (!ps.length) return "";
       const fecha = fLarga(aFecha(ps[0].value[0]));
       let html = `<div style="font-weight:600;margin-bottom:4px">${fecha}</div>`, banda = null;
+      const oficiales = new Set(ps.filter((p) => !String(p.seriesId).endsWith("_est")).map((p) => p.seriesName));
       for (const p of ps) {
+        if (String(p.seriesId).endsWith("_est")) {
+          if (oficiales.has(p.seriesName)) continue;   // ese día hay dato oficial
+          html += `<div style="display:flex;justify-content:space-between;gap:16px"><span>${p.marker}${p.seriesName} <i style="color:${T.muted}">(estimado)</i></span><b>${fmtValor(p.value[1])}</b></div>`;
+          continue;
+        }
         if (p.seriesId === "banda_inf") { banda = banda || {}; banda.inf = p.value[1]; continue; }
         if (p.seriesId === "banda_sup") { banda = banda || {}; banda.sup = p.value[2]; continue; }
         html += `<div style="display:flex;justify-content:space-between;gap:16px"><span>${p.marker}${p.seriesName}</span><b>${fmtValor(p.value[1])}</b></div>`;
@@ -535,6 +544,21 @@ function graficoBrechas() {
 }
 
 // ---------- Gráfico 3: reservas brutas y netas ----------
+// Tramo estimado (punteado) desde el último dato oficial: mismo nombre que la serie oficial,
+// así la leyenda prende y apaga las dos juntas.
+function seriesEstimadas(ids) {
+  return ids.filter((id) => D.estimado && D.estimado[id]).map((id) => ({
+    id: id + "_est", name: D.etiquetas[id], type: "line", data: D.estimado[id].puntos,
+    showSymbol: true, symbol: "circle", symbolSize: 6, z: 3,
+    lineStyle: { width: 2, type: [5, 4], color: color(id) }, itemStyle: { color: color(id) },
+  }));
+}
+function ultimaConEstimado(bloque, ids) {
+  const fechas = [ultima(bloque)].concat(ids.filter((id) => D.estimado && D.estimado[id])
+    .map((id) => D.estimado[id].puntos[D.estimado[id].puntos.length - 1][0]));
+  return fechas.sort().pop();
+}
+
 // Brutas y netas van en gráficos separados: en uno solo, la escala de las brutas (~50.000)
 // aplasta los movimientos de las netas.
 function graficoBrutas() {
@@ -544,8 +568,9 @@ function graficoBrutas() {
   opt.legend.show = false;   // una sola serie: el título la nombra
   opt.grid.top = 16;
   opt.tooltip = tooltipEje((v) => nf(0).format(v));
-  opt.series = [linea("reservas_brutas", E.reservas_brutas, pares(r, "reservas_brutas"))];
-  iniciar("brutas", "g-brutas", opt, ultima(r), "Todo");
+  opt.series = [linea("reservas_brutas", E.reservas_brutas, pares(r, "reservas_brutas"))]
+    .concat(seriesEstimadas(["reservas_brutas"]));
+  iniciar("brutas", "g-brutas", opt, ultimaConEstimado(r, ["reservas_brutas"]), "Todo");
 }
 function graficoNetas() {
   document.getElementById("nota-reservas").innerHTML = [D.nota_rin]
@@ -554,10 +579,13 @@ function graficoNetas() {
   const ids = ["netas_fmi", "netas_ex_bopreal", "netas_ex_bopreal_tesoro"];
   const opt = base((v) => nf(0).format(v));
   opt.tooltip = tooltipEje((v) => nf(0).format(v));
-  opt.series = ids.map((id) => linea(id, E[id], pares(r, id)));
+  opt.series = ids.map((id) => linea(id, E[id], pares(r, id))).concat(seriesEstimadas(ids));
+  if (ids.some((id) => D.estimado && D.estimado[id]))
+    document.getElementById("nota-reservas").innerHTML += "<br><b>Línea punteada:</b> estimación con las compras diarias de divisas "
+      + "informadas por el BCRA, con el resto de los componentes constantes hasta el dato oficial.";
   opt.series[0].markLine = { silent: true, symbol: "none", label: { show: false },
                              lineStyle: { color: T.axis, type: "solid", width: 1 }, data: [{ yAxis: 0 }] };
-  iniciar("netas", "g-netas", opt, ultima(r), "Todo");
+  iniciar("netas", "g-netas", opt, ultimaConEstimado(r, ids), "Todo");
 }
 
 // ---------- Waterfalls ----------

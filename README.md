@@ -46,6 +46,7 @@ python tablero.py                    # arma docs/index.html con los datos de dat
 | `reservas_netas.py` | Reservas netas (metodología FMI, ex BOPREAL, ex Tesoro, líquidas, metas). |
 | `actualizar_base.py` | Arma la base diaria del informe: series, brechas, posición en banda, variaciones. |
 | `tablero.py` | Lee `data/`, prepara los datos y los inserta en `tablero_plantilla.html` → `docs/index.html`. |
+| `estimacion_rin.py` | Estima brutas y RIN al día con las compras diarias de divisas (cargadas a mano en el repo privado). |
 | `descarga_excel.py` | Genera la planilla que se descarga desde el tablero (hojas Dólares y Reservas). |
 | `tablero_plantilla.html` | Diseño del tablero (HTML + ECharts). Los cambios de diseño van acá, nunca en `docs/index.html`. |
 

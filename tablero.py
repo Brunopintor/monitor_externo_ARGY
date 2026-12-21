@@ -19,7 +19,9 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 import descarga_excel
+import estimacion_rin
 import privado
+from bcra_api import hoy_ar
 
 AQUI = Path(__file__).parent
 DATA = AQUI / "data"
@@ -160,7 +162,7 @@ KPIS = {
 DIAS_SPARK = 66   # ~3 meses hábiles para la minicurva de cada KPI
 
 
-def kpis(base: pd.DataFrame) -> list[dict]:
+def kpis(base: pd.DataFrame, estimado: dict | None = None) -> list[dict]:
     grupos = []
     for grupo, items in KPIS.items():
         out = []
@@ -179,6 +181,9 @@ def kpis(base: pd.DataFrame) -> list[dict]:
                 "var_dia": _num(dif(v, s.iloc[-2]), 6) if len(s) > 1 else None,
                 "var_mes": _num(dif(v, v_mes), 6) if v_mes is not None else None,
                 "spark": [_num(x, 4) for x in s.iloc[-DIAS_SPARK:]],
+                # RIN y brutas estimadas con las compras del día (ver estimacion_rin.py)
+                "estimado": ({"fecha": estimado[col]["puntos"][-1][0], "valor": estimado[col]["puntos"][-1][1],
+                              "compras": estimado[col]["compras"]} if estimado and col in estimado else None),
             })
         if out:
             grupos.append({"grupo": grupo, "items": out})
@@ -240,12 +245,15 @@ def composicion_netas(rn: pd.DataFrame) -> dict:
 
 def armar_datos() -> dict:
     base, rn = leer()
+    compras = estimacion_rin.leer_compras(privado.COMPRAS_CSV)
+    estimado = estimacion_rin.estimar(base, compras, hasta=pd.Timestamp(hoy_ar()))
     ahora = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
     return {
         "generado": ahora.strftime("%Y-%m-%dT%H:%M"),
         "etiquetas": {**DOLARES, **BRECHAS, **NETAS, "reservas_brutas": "Reservas Brutas",
                       "banda_inferior": "Banda inferior", "banda_superior": "Banda superior"},
-        "kpis": kpis(base),
+        "kpis": kpis(base, estimado),
+        "estimado": estimado,
         "tabla_dolares": tabla_dolares(base),
         "tc": serie_columnar(base, list(DOLARES) + ["banda_inferior", "banda_superior"], 2),
         "brechas": serie_columnar(base, list(BRECHAS), 5),
