@@ -17,6 +17,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+import explicacion_rin
+
 NOMBRE = "monitor_externo_ARGY.xlsx"
 FUENTE_LETRA = "Aptos"
 
@@ -56,6 +58,7 @@ HOJA_RESERVAS = [
     ("netas_fmi", "RIN 1: reservas internacionales netas (metodología FMI)", "MM USD", "Cálculo propio", MM),
     ("netas_ex_bopreal", "RIN 2: RIN 1 − venc. BOPREAL 12 meses", "MM USD", "Cálculo propio", MM),
     ("netas_ex_bopreal_tesoro", "RIN 3: RIN 2 − depósitos del Tesoro", "MM USD", "Cálculo propio", MM),
+    ("explicacion_rin", "Qué movió las RIN (días con cambios relevantes)", "Texto", "Cálculo propio", "@"),
 ]
 
 _F_NOMBRE = Font(name=FUENTE_LETRA, bold=True, size=10, color="FFFFFF")
@@ -82,6 +85,9 @@ def _hoja(wb: Workbook, titulo: str, df: pd.DataFrame, columnas: list[tuple]) ->
         c1.font, c1.fill, c1.alignment = _F_NOMBRE, _RELLENO_NOMBRE, _AJUSTE
         c2.font, c2.fill, c2.alignment, c2.border = _F_UNIDAD, _RELLENO_UNIDAD, _AJUSTE, _BORDE
         ws.column_dimensions[get_column_letter(j)].width = 12 if j == 1 else 16
+    for j, cfg in enumerate(columnas, start=2):
+        if cfg[4] == "@":
+            ws.column_dimensions[get_column_letter(j)].width = 110
     ws.row_dimensions[1].height = 45
     ws.row_dimensions[2].height = 30
 
@@ -90,7 +96,11 @@ def _hoja(wb: Workbook, titulo: str, df: pd.DataFrame, columnas: list[tuple]) ->
         c = ws.cell(row=i, column=1, value=fecha.to_pydatetime())
         c.number_format, c.font = "dd/mm/yyyy", _F_DATO
         for j, (v, fmt) in enumerate(zip(fila, formatos), start=2):
-            if pd.notna(v):
+            if fmt == "@":                       # columna de texto
+                if isinstance(v, str) and v:
+                    c = ws.cell(row=i, column=j, value=v)
+                    c.font = _F_DATO
+            elif pd.notna(v):
                 c = ws.cell(row=i, column=j, value=float(v))
                 c.number_format, c.font = fmt, _F_DATO
     ws.freeze_panes = "B3"
@@ -104,6 +114,7 @@ def generar(base: pd.DataFrame, rn: pd.DataFrame, destino: Path) -> Path:
     _hoja(wb, "Dólares", dol, HOJA_DOLARES)
     # Reservas: brutas desde la base (desde 2003) y RIN desde rn (desde 2024)
     res = base[["reservas_brutas"]].join(rn[["netas_fmi", "netas_ex_bopreal", "netas_ex_bopreal_tesoro"]], how="outer")
+    res = res.join(explicacion_rin.explicar(base, rn))      # texto en los días con cambios relevantes
     _hoja(wb, "Reservas", res, HOJA_RESERVAS)
     wb.properties.creator = "Bruno Pintor · monitor_externo_ARGY"
     destino.parent.mkdir(exist_ok=True)

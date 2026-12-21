@@ -162,7 +162,7 @@ baja los datos, arma el tablero, commitea `data/` y `docs/` y publica en GitHub 
 
 Desde el tablero se puede descargar:
 - **Excel** con la base completa: hoja *Dólares* (tipos de cambio, banda, brechas, DXY, real, yuan, DEG y oro) y hoja *Reservas*
-  (reservas brutas y RIN 1, 2 y 3).
+  (reservas brutas, RIN 1, 2 y 3, y una explicación de qué las movió en los días con cambios relevantes).
 - **PDF** de dos páginas con el resumen y la sección de reservas.
 
 ### Medidas de reservas netas
