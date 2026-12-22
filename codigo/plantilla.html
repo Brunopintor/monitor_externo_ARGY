@@ -196,6 +196,7 @@ td .fecha { display: block; color: var(--muted); font-size: 11px; }
 
 .nota-graf { color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
 .nota-graf:empty { display: none; }
+.nota-graf a { color: var(--ink-2); }
 .firma { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .firma strong { color: var(--ink-2); font-weight: 600; }
 footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--grid); padding-top: 16px; }
@@ -297,7 +298,7 @@ footer a { color: var(--ink-2); }
       <div class="controles" data-grafico="brechas"></div>
     </div>
     <div class="grafico bajo" id="g-brechas" role="img" aria-label="Brechas cambiarias del MEP, CCL y blue"></div>
-    <p class="nota-graf">Brecha = dólar / A3500 − 1.</p>
+    <p class="nota-graf">Brecha: diferencia porcentual entre cada dólar y el oficial mayorista (A3500).</p>
   </div>
   </section>
 
@@ -327,7 +328,6 @@ footer a { color: var(--ink-2); }
     <div class="tarjeta">
       <div class="cab"><h3 id="t-comp">De brutas a netas</h3></div>
       <div class="grafico bajo" id="g-comp" role="img" aria-label="Composición de reservas brutas a netas"></div>
-      <p class="nota-graf" id="nota-comp"></p>
     </div>
   </div>
   </section>
@@ -398,7 +398,7 @@ footer a { color: var(--ink-2); }
       <a href="https://x.com/PintorBruno" target="_blank" rel="noopener">X / Twitter</a>
       <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://github.com/Brunopintor/monitor_externo_ARGY" target="_blank" rel="noopener">Código en GitHub</a></p>
-    <p>Fuente: BCRA, Secretaría de Finanzas, Coordinación Fiscal Provincial, ArgentinaDatos, Yahoo Finance y Reserva Federal.</p>
+    <p>Fuentes: BCRA, INDEC, Secretaría de Finanzas, Subsecretaría de Coordinación Fiscal Provincial, ArgentinaDatos, Yahoo Finance y Reserva Federal de EE.UU.</p>
   </footer>
 </div>
 
@@ -493,11 +493,11 @@ function resumen() {
   if (dol) partes.push(armar(dol, "--s1", "", ver("dolares", "Ver dólares y brechas")));
   if (res) {
     const e = res.items.filter((k) => k.estimado).slice(0, 2);
-    const est = e.length ? `Estimado al ${fCorta(e[0].estimado.fecha)}: ${e.map((k) => `${k.etiqueta} ${F.mm(k.estimado.valor)}`).join(", ")}. ` : "";
+    const est = e.length ? `Estimado al ${fCorta(e[0].estimado.fecha)} con las compras de divisas del BCRA: ${e.map((k) => `${k.etiqueta} ${F.mm(k.estimado.valor)}`).join(", ")}. ` : "";
     partes.push(armar(res, "--s3", est.trim(), ver("reservas", "Ver reservas")));
   }
   if (mon) partes.push(armar(mon, "--s2", mon.items.some((k) => k.id === "usd_emergentes")
-    ? "Monedas emergentes: índice del dólar de la Reserva Federal. Si sube, esas monedas se debilitan." : "", ""));
+    ? 'Monedas emergentes: <a href="https://fred.stlouisfed.org/series/DTWEXEMEGS" target="_blank" rel="noopener">índice de la Reserva Federal</a> que mide el dólar contra monedas de países emergentes.' : "", ""));
   if (D.factores_rin.length) {
     const cuando = (f) => {
       if (f.fecha.length === 4) return f.fecha;
@@ -508,7 +508,7 @@ function resumen() {
         <td class="izq">${f.nombre}</td><td><b>${nf(0).format(f.total)}</b></td></tr>`).join("");
     partes.push(bloque("Próximos factores de variación de las Reservas Netas (MM USD)", "--s4", null,
       `<table><thead><tr><th class="izq">Cuándo</th><th></th><th class="izq">Vencimiento</th><th>Monto</th></tr></thead><tbody>${filas}</tbody></table>`,
-      "Capital e interés. El efecto depende de con qué dólares se pague y de si se refinancia.", ver("deuda", "Ver deuda")));
+      "Incluye capital e interés. El impacto en las reservas depende de la refinanciación y de la fuente de los dólares que se utilicen.", ver("deuda", "Ver deuda")));
   }
   const cont = document.getElementById("kpis");
   cont.innerHTML = partes.join("");
@@ -659,8 +659,8 @@ function graficoTC() {
     series.push({ id: "bandap_sup", name: "Banda cambiaria", type: "line", data: pts.map(([f, a, b]) => [f, b - a, b]), stack: "bandap", showSymbol: false,
                   lineStyle: estilo, itemStyle: { color: T.muted }, areaStyle: { color: T.banda, opacity: 0.5 }, z: 1 });
     const mesTxt = (m) => `${MESES[+m.slice(5) - 1]} ${m.slice(2, 4)}`, u = proy[proy.length - 1];
-    document.getElementById("nota-tc").textContent = `Banda proyectada al ${fLarga(aFecha(u[0]))}: ${nf(0).format(u[1])} – ${nf(0).format(u[2])}. `
-      + `Cada mes se mueve con la inflación de dos meses antes: IPC del INDEC hasta ${mesTxt(B.ultimo_ipc)} y después la mediana del REM del BCRA (${mesTxt(B.rem)}).`;
+    document.getElementById("nota-tc").textContent = `Banda proyectada al ${fLarga(aFecha(u[0]))}: piso de $${nf(0).format(u[1])} y techo de $${nf(0).format(u[2])}. `
+      + `Se ajusta cada mes por la inflación de dos meses antes: hasta ${mesTxt(B.ultimo_ipc)}, el IPC del INDEC; después, la mediana del REM del BCRA de ${mesTxt(B.rem)}.`;
   }
   for (const id of dolares) series.push(linea(id, E[id], pares(id)));
   const sel = Object.fromEntries(dolares.map((id) => [E[id], VISIBLES_TC.includes(id)]));
@@ -712,16 +712,15 @@ function graficoBrutas() {
   iniciar("brutas", "g-brutas", opt, ultimaConEstimado(["reservas_brutas"]), "Todo");
 }
 function graficoNetas() {
-  document.getElementById("nota-reservas").innerHTML = [D.nota_rin]
-    .concat(D.notas_netas.map((n, j) => `<b>RIN ${j + 1}:</b> ${n}`)).join("<br>");
+  document.getElementById("nota-reservas").innerHTML = D.notas_netas.map((n, j) => `<b>RIN ${j + 1}:</b> ${n}`).join("<br>");
   const E = D.etiquetas;
   const ids = ["netas_fmi", "netas_ex_bopreal", "netas_ex_bopreal_tesoro"];
   const opt = base((v) => nf(0).format(v));
   opt.tooltip = tooltipEje((v) => nf(0).format(v));
   opt.series = ids.map((id) => linea(id, E[id], pares(id))).concat(seriesEstimadas(ids));
   if (ids.some((id) => D.estimado[id]))
-    document.getElementById("nota-reservas").innerHTML += "<br><b>Línea punteada:</b> estimación con las compras diarias de divisas "
-      + "informadas por el BCRA, con el resto de los componentes constantes hasta el dato oficial.";
+    document.getElementById("nota-reservas").innerHTML += "<br><b>Línea punteada:</b> estimación propia. Suma al último dato oficial "
+      + "las compras diarias de divisas que informa el BCRA y supone que el resto no cambia.";
   opt.series[0].markLine = { silent: true, symbol: "none", label: { show: false },
                              lineStyle: { color: T.axis, type: "solid", width: 1 }, data: [{ yAxis: 0 }] };
   iniciar("netas", "g-netas", opt, ultimaConEstimado(ids), "Todo");
@@ -785,7 +784,6 @@ function graficoComposicion() {
   const c = D.composicion;
   document.getElementById("t-comp").innerHTML =
     `De brutas a netas <span class="nota">· al ${fCorta(c.fecha)} · MM USD</span>`;
-  const ceros = c.pasos_fmi.filter((p) => Math.abs(p.valor) < 0.5).map((p) => p.etiqueta);
   const pasos = [{ nombre: "Brutas", valor: c.brutas, total: true }]
     .concat(c.pasos_fmi.filter((p) => Math.abs(p.valor) >= 0.5).map((p) => ({ nombre: p.etiqueta, valor: p.valor })))
     .concat([{ nombre: "RIN 1", valor: c.netas_fmi, total: true },
@@ -794,8 +792,6 @@ function graficoComposicion() {
              { nombre: "Dep. Tesoro", valor: c.tesoro },
              { nombre: "RIN 3", valor: c.netas_ex_bopreal_tesoro, total: true }]);
   waterfall("comp", "g-comp", pasos, { rotar: true });
-  document.getElementById("nota-comp").textContent = ceros.length
-    ? `No se muestran los conceptos que hoy dan cero: ${ceros.join(", ").replace(/\.$/, "")}.` : "";
 }
 
 // ---------- Deuda ----------
@@ -863,9 +859,9 @@ function graficoDeudaAcreedor() {
   o.series = Object.keys(d.clases).map((c) => barra(d.clases[c], b[c], T[COLOR_DEUDA[c]]));
   iniciar("deuda-acreedor", "g-deuda-acreedor", o);
   document.getElementById("nota-deuda").innerHTML =
-    "Lo que se paga en dólares, euros, DEG y otras monedas. Los avales y garantías se pagan sólo si se ejecutan, y no están en los totales.<br>"
-    + `El detalle de pagos se publica cada tres meses y el último es del ${fLarga(aFecha(d.corte))}`
-    + (d.nueva >= 50 ? `: todavía no incluye unos ${nf(0).format(Math.round(d.nueva / 100) * 100)} MM de préstamos y bonos tomados después.` : ".");
+    "Deuda pagadera en moneda extranjera. No incluye avales ni garantías.<br>"
+    + `Últimos datos al ${fLarga(aFecha(d.corte))}`
+    + (d.nueva >= 50 ? `, no incluyen unos USD ${nf(0).format(Math.round(d.nueva / 100) * 100)} MM de préstamos y bonos emitidos con posterioridad.` : ".");
 }
 function graficoDeudaHist() {
   const h = D.deuda.hist, n = h.n_pagados, total = h.meses.length;
@@ -878,7 +874,7 @@ function graficoDeudaHist() {
   o.dataZoom[1].labelFormatter = (i) => h.meses[i] ? mesCorto(h.meses[i]) : "";
   iniciar("deuda-hist", "g-deuda-hist", o);
   document.getElementById("nota-deuda-hist").textContent =
-    `Pagado hasta ${mesCorto(D.deuda.boletin)}; en tono claro, lo proyectado. El pico de may 25 es la cancelación de letras del BCRA con fondos del FMI.`;
+    `Pagos realizados hasta ${mesCorto(D.deuda.boletin)}; en tono más claro, los proyectados. El pico de may 25 corresponde a la cancelación de letras del BCRA con fondos del FMI.`;
 }
 function tablaDeuda() {
   const d = D.deuda, [etq, dias, minimo] = VENTANAS_DEUDA[estadoDeuda.ventana], hoy = aFecha(d.hoy);
@@ -916,7 +912,9 @@ function deudaProvincial() {
   iniciar("prov", "g-prov", o);
   const enDefault = p.tabla.filter((f) => f.default).map((f) => f.provincia);
   document.getElementById("nota-prov").textContent =
-    `Bonos vigentes y emisiones hasta ${p.emisiones[0].emision.replace("-", " ")}. ${enDefault.length ? enDefault.join(" y ") + " está en default y no figura con pagos previstos. " : ""}Totales del informe oficial del ${fLarga(aFecha(p.f_pdf))}; en Entre Ríos, Chubut, Mendoza y Chaco difieren de los próximos pagos (ver nota de esa tabla).`;
+    `Vencimientos anuales según el informe oficial al ${fLarga(aFecha(p.f_pdf))}, que incluye emisiones hasta ${p.emisiones[0].emision.replace("-", " ")}. `
+    + (enDefault.length ? `${enDefault.join(" y ")} se ${enDefault.length > 1 ? "encuentran en default y no registran" : "encuentra en default y no registra"} pagos previstos. ` : "")
+    + "Los totales de Entre Ríos, Chubut, Mendoza y Chaco difieren de los de la tabla de próximos pagos por diferencias metodológicas.";
 
   const s = aFecha(p.f_servicios), n = (x) => x >= 0.5 ? mm(x) : "–";
   document.querySelector("#tabla-prov thead").innerHTML = `<tr><th>Provincia</th><th>Deuda total</th><th>Bonos internac.</th>
@@ -926,7 +924,7 @@ function deudaProvincial() {
     <td><b>${n(f.v0)}</b></td><td>${n(f.v1)}</td><td>${n(f.servicios)}</td></tr>`).join("");
   const mayores = p.tabla.filter((f) => f.externa > f.stock + 1).map((f) => f.provincia);
   document.getElementById("nota-tabla-prov").textContent =
-    `Deuda total al ${fLarga(aFecha(p.f_stock))} y servicios en todas las monedas, pasados a dólares al A3500. Los bonos incluyen emisiones posteriores a esa fecha${mayores.length ? `, por eso en ${mayores.join(" y ")} superan a la deuda total` : ""}.`;
+    `Deuda total al ${fLarga(aFecha(p.f_stock))} y servicios de deuda en todas las monedas, convertidos a dólares al tipo de cambio mayorista (A3500). Los bonos internacionales incluyen emisiones posteriores a esa fecha${mayores.length ? `, por lo que en ${mayores.join(" y ")} superan la deuda total` : ""}.`;
   document.querySelector("#tabla-emi tbody").innerHTML = p.emisiones.map((e) => `<tr>
     <td>${e.bono}<span class="fecha">${e.amortizacion}</span></td><td>${e.emision.replace("-", " ")}</td><td>${mm(e.monto)}</td>
     <td>${nf(1).format(e.cupon)} %</td><td>${nf(1).format(e.tir)} %</td><td>${e.vencimiento.replace("-", " ")}</td></tr>`).join("");
@@ -944,9 +942,9 @@ function calendarioProvincial() {
     return `<tr class="${nueva ? "nuevo-dia" : ""}"><td>${nueva ? fLarga(aFecha(f)) : ""}</td><td>${prov}</td><td>${bono.replace(/ \(\d{4}\)/g, (a) => `<span class="anio">${a}</span>`)}</td>
       <td>${n(cap)}</td><td>${n(int)}</td><td><b>${n(tot)}</b></td></tr>`;
   }).join("") || `<tr><td colspan="6">Sin pagos en los próximos ${etq}.</td></tr>`;
-  document.getElementById("nota-cal-prov").textContent = `Suman ${nf(0).format(filas.reduce((s, f) => s + f[5], 0))} en ${etq}. `
-    + "Si la fecha cae en día no hábil, se paga el siguiente. En Entre Ríos, Chubut, Mendoza y Chaco no suma igual que el total anual, que sigue al informe oficial: "
-    + "ese informe no descuenta los bonos que recompraron Entre Ríos y Chubut, y toma un capital menor al que pagan Mendoza y Chaco.";
+  document.getElementById("nota-cal-prov").textContent = `Total de los próximos ${etq}: USD ${nf(0).format(filas.reduce((s, f) => s + f[5], 0))} MM. `
+    + "Los vencimientos en días no hábiles se abonan el día hábil siguiente. Las diferencias con los totales anuales se deben a que el informe oficial "
+    + "no descuenta las recompras de bonos de Entre Ríos y Chubut, y considera un capital inferior al vigente en Mendoza y Chaco.";
 }
 
 // ---------- Pestañas ----------

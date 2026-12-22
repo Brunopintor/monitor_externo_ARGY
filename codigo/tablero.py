@@ -37,12 +37,10 @@ NETAS = {
     "netas_ex_bopreal": "RIN 2",
     "netas_ex_bopreal_tesoro": "RIN 3",
 }
-NOTA_RIN = "RIN: reservas internacionales netas."
 # Notas al pie de cada medida de reservas netas (van con asterisco en los boxes y bajo el gráfico)
 NOTAS_NETAS = {
-    "netas_fmi": "Metodología FMI: reservas brutas menos pasivos de corto plazo en moneda extranjera.",
-    "netas_ex_bopreal": "RIN 1 menos vencimientos de capital e intereses del bono BOPREAL "
-                        "en los próximos 12 meses.",
+    "netas_fmi": "reservas brutas menos los pasivos de corto plazo en moneda extranjera (metodología del FMI).",
+    "netas_ex_bopreal": "RIN 1 menos los vencimientos de capital e intereses de BOPREAL de los próximos 12 meses.",
     "netas_ex_bopreal_tesoro": "RIN 2 menos los depósitos en dólares del Tesoro Nacional en el BCRA.",
 }
 
@@ -153,9 +151,10 @@ def kpis(base: pd.DataFrame, estimado: dict) -> list[dict]:
         for col, etiqueta, tipo, ayuda in items:
             m = medir(base[col], relativa=tipo in ("ars", "indice", "brl"))
             if m:
+                nota = NOTAS_NETAS.get(col, "").replace("RIN 1", "RIN")
                 fin = estimado[col]["puntos"][-1] if col in estimado else None
                 out.append({"id": col, "etiqueta": etiqueta, "tipo": tipo, "sentido": SENTIDO[col],
-                            "ayuda": NOTAS_NETAS.get(col, "").replace("RIN 1", "RIN") or ayuda, **m,
+                            "ayuda": nota[:1].upper() + nota[1:] or ayuda, **m,
                             "estimado": fin and {"fecha": fin[0], "valor": fin[1]}})
         if out:
             grupos.append({"grupo": grupo, "items": out})
@@ -236,7 +235,6 @@ def armar_datos(base: pd.DataFrame, rn: pd.DataFrame) -> dict:
         "waterfall_mes": waterfall_mensual(base),
         "composicion": composicion_netas(rn),
         "notas_netas": list(NOTAS_NETAS.values()),
-        "nota_rin": NOTA_RIN,
         "excel": descarga_excel.NOMBRE,
     }
 
