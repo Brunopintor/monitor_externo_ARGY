@@ -1,13 +1,4 @@
-"""
-Planilla de descarga del tablero: docs/monitor_externo_ARGY.xlsx (botón "Excel" del tablero).
-
-Dos hojas, Dólares y Reservas, con el formato de una base de series:
-    fila 1: nombre de la variable · fila 2: unidad y fuente · desde la fila 3: datos
-    columna A: fecha · una serie por columna
-
-Se arma en cada corrida desde data/ (no llama a ninguna API). No se versiona en git
-(está en .gitignore): el workflow la genera y la publica junto con el tablero.
-"""
+"""Planilla que se descarga desde el tablero, con dos hojas: Dólares y Reservas."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -25,19 +16,17 @@ FUENTE_LETRA = "Aptos"
 ARS, PCT, MM, MM1, IDX, BRL = "#,##0.00", "0.0%", "#,##0", "#,##0.0", "0.00", "0.0000"
 
 # (columna en data/, nombre, unidad, fuente, formato)
-# Reservas: sólo brutas y RIN. A propósito NO se publican los componentes del cálculo de las netas
-# (pasivos, BOPREAL, encajes, etc.) ni los factores de variación (decisión de Bruno, 02/12/2026).
 HOJA_DOLARES = [
     ("a3500", "Oficial mayorista (A3500)", "$ por USD", "BCRA", ARS),
     ("oficial_minorista", "Oficial minorista (promedio vendedor)", "$ por USD", "BCRA", ARS),
     ("minorista_compra", "Oficial minorista comprador (B 9791)", "$ por USD", "BCRA", "#,##0.000"),
     ("minorista_venta", "Oficial minorista vendedor (B 9791)", "$ por USD", "BCRA", "#,##0.000"),
-    ("mep_venta", "MEP (venta)", "$ por USD", "ArgentinaDatos / DolarApi", ARS),
-    ("ccl_venta", "CCL (venta)", "$ por USD", "ArgentinaDatos / DolarApi", ARS),
-    ("blue_compra", "Blue (compra)", "$ por USD", "ArgentinaDatos / DolarApi", ARS),
-    ("blue_venta", "Blue (venta)", "$ por USD", "ArgentinaDatos / DolarApi", ARS),
-    ("tarjeta_venta", "Tarjeta (venta)", "$ por USD", "ArgentinaDatos / DolarApi", ARS),
-    ("cripto_venta", "Cripto (venta)", "$ por USD", "ArgentinaDatos / DolarApi", ARS),
+    ("mep_venta", "MEP (venta)", "$ por USD", "ArgentinaDatos", ARS),
+    ("ccl_venta", "CCL (venta)", "$ por USD", "ArgentinaDatos", ARS),
+    ("blue_compra", "Blue (compra)", "$ por USD", "ArgentinaDatos", ARS),
+    ("blue_venta", "Blue (venta)", "$ por USD", "ArgentinaDatos", ARS),
+    ("tarjeta_venta", "Tarjeta (venta)", "$ por USD", "ArgentinaDatos", ARS),
+    ("cripto_venta", "Cripto (venta)", "$ por USD", "ArgentinaDatos", ARS),
     ("banda_inferior", "Banda cambiaria: piso", "$ por USD", "BCRA", ARS),
     ("banda_superior", "Banda cambiaria: techo", "$ por USD", "BCRA", ARS),
     ("brecha_mep", "Brecha MEP", "% sobre el A3500", "Cálculo propio", PCT),
@@ -106,8 +95,7 @@ def _hoja(wb: Workbook, titulo: str, df: pd.DataFrame, columnas: list[tuple]) ->
     ws.freeze_panes = "B3"
 
 
-def generar(base: pd.DataFrame, rn: pd.DataFrame, destino: Path) -> Path:
-    """base = data/base_diaria.csv, rn = reservas_netas.csv del repo privado (ambos indexados por fecha)."""
+def generar(base: pd.DataFrame, rn: pd.DataFrame, destino: Path) -> None:
     wb = Workbook()
     wb.remove(wb.active)
     dol = base.assign(cny_por_usd=1 / base["usd_por_cny"])
@@ -117,6 +105,4 @@ def generar(base: pd.DataFrame, rn: pd.DataFrame, destino: Path) -> Path:
     res = res.join(explicacion_rin.explicar(base, rn))      # texto en los días con cambios relevantes
     _hoja(wb, "Reservas", res, HOJA_RESERVAS)
     wb.properties.creator = "Bruno Pintor · monitor_externo_ARGY"
-    destino.parent.mkdir(exist_ok=True)
     wb.save(destino)
-    return destino

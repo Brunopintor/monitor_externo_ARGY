@@ -8,12 +8,7 @@ Fuentes (Secretaría de Finanzas), que se bajan solas de su web:
     posterior al corte de la base.  argentina.gob.ar/economia/finanzas/datos-mensuales
 
     python deuda_nacional.py --pendiente    # dice qué hay nuevo ("base", "boletin"), sin importar
-    python deuda_nacional.py --bajar        # importa sólo lo nuevo
-    python deuda_nacional.py --bajar --forzar          # reimporta lo último aunque ya esté
-    python deuda_nacional.py --mdb X.mdb --boletin Y.xlsx   # desde archivos propios
-
-La base se lee con el driver de Access en Windows y con mdbtools en Linux (GitHub Actions).
-Deja data/deuda_vencimientos.csv, data/deuda_pagos.csv y data/deuda_meta.json, que se versionan.
+    python deuda_nacional.py --bajar        # importa lo nuevo (con --forzar, aunque ya esté)
 
 Criterios:
   - "En moneda extranjera" es por MONEDA DE PAGO. Quedan afuera pesos (ARP), CER (UCP) y dólar
@@ -27,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
 import re
 import shutil
 import subprocess
@@ -37,13 +31,13 @@ import zipfile
 from pathlib import Path
 
 import pandas as pd
-import requests
 
-DATA = Path(__file__).parent / "data"
+from comun import DATA, MESES, enlaces, guardar_json, leer_json, pedir
+
 VENC, PAGOS, META = DATA / "deuda_vencimientos.csv", DATA / "deuda_pagos.csv", DATA / "deuda_meta.json"
 WEB = "https://www.argentina.gob.ar"
-PAGINAS_BASE = ["/economia/finanzas/datos-trimestrales-de-la-deuda"]
-PAGINAS_BOLETIN = ["/economia/finanzas/datos-mensuales", "/economia/finanzas/datos-mensuales-de-la-deuda"]
+PAGINA_BASE = f"{WEB}/economia/finanzas/datos-trimestrales-de-la-deuda"
+PAGINA_BOLETIN = f"{WEB}/economia/finanzas/datos-mensuales"
 PAGAN_EN_PESOS = {"ARP", "UCP", "DLK"}
 
 # clase -> etiqueta. El orden es el del apilado y fija el color en el tablero.
@@ -68,53 +62,23 @@ NOMBRE_TIPO = {"CLUB DE PARIS": "Club de París", "BILATERALES": "Préstamos bil
 
 
 # ------------------------------------------------------------------ descarga
-def _get(url: str, timeout: int = 60) -> bytes:
-    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=timeout)
-    r.raise_for_status()
-    return r.content
-
-
-def _links(paginas: list[str], patron: str) -> list[str]:
-    """Links de las páginas que cumplen el patrón. Una página caída no impide usar las otras."""
-    out, error = [], None
-    for p in paginas:
-        try:
-            html = _get(WEB + p).decode("utf-8", "ignore")
-        except requests.RequestException as e:
-            error = e
-            continue
-        out += [h if h.startswith("http") else WEB + h for h in re.findall(r'href="([^"]+)"', html) if re.search(patron, h)]
-    if not out:
-        raise RuntimeError(f"no encontré links en {paginas}" + (f" ({error})" if error else ""))
-    return out
+def _ultimo(pagina: str, patron: str, orden: str) -> tuple[pd.Timestamp, str]:
+    """(fecha, link) del archivo más nuevo; la fecha sale del nombre, en el orden indicado."""
+    f, u = max((pd.to_datetime("-".join(re.search(patron, u).groups()), format=orden), u) for u in enlaces(pagina, patron))
+    return f, u.replace("https://back.argentina.gob.ar", WEB)      # "back" no deja bajar
 
 
 def ultima_base() -> tuple[pd.Timestamp, str]:
-    """(corte, url). El nombre trae la fecha como AAAA-DD-MM: ..._basesigade_2026-30-06.zip"""
-    patron = r"basesigade[_-](\d{4})-(\d{2})-(\d{2})\.zip$"
-    c = []
-    for u in _links(PAGINAS_BASE, patron):
-        a, d, m = map(int, re.search(patron, u).groups())
-        c.append((pd.Timestamp(a, m, d), u))
-    return max(c)
+    return _ultimo(PAGINA_BASE, r"basesigade[_-](\d{4})-(\d{2})-(\d{2})\.zip$", "%Y-%d-%m")
 
 
 def ultimo_boletin() -> tuple[pd.Timestamp, str]:
-    """(mes, url): boletin_mensual_30_11_2026.xlsx"""
-    patron = r"boletin_mensual_(\d{2})_(\d{2})_(\d{4})\.xlsx$"
-    c = []
-    for u in _links(PAGINAS_BOLETIN, patron):
-        d, m, a = map(int, re.search(patron, u).groups())
-        c.append((pd.Timestamp(a, m, d), u))
-    f, u = max(c)
-    # hay páginas que enlazan a back.argentina.gob.ar, que no deja bajar
-    return f, u.replace("https://back.argentina.gob.ar", WEB)
+    return _ultimo(PAGINA_BOLETIN, r"boletin_mensual_(\d{2})_(\d{2})_(\d{4})\.xlsx$", "%d-%m-%Y")
 
 
 def pendientes(forzar: bool = False) -> dict:
     """Lo publicado que es más nuevo que lo importado: {"base": (fecha, url), "boletin": (fecha, url)}"""
-    meta = json.loads(META.read_text(encoding="utf-8")) if META.exists() else {}
-    out = {}
+    meta, out = leer_json(META), {}
     for clave, buscar, tengo in (("base", ultima_base, meta.get("corte", "")), ("boletin", ultimo_boletin, meta.get("boletin", ""))):
         f, u = buscar()
         if forzar or f"{f:%Y-%m}" > tengo[:7]:
@@ -159,10 +123,8 @@ def clasificar(tipo: str, op: str) -> str:
 
 
 def _guardar_meta(**k) -> dict:
-    meta = json.loads(META.read_text(encoding="utf-8")) if META.exists() else {}
-    meta.update(k)
-    meta.pop("nota", None)      # versión anterior: texto cargado a mano
-    META.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    meta = leer_json(META) | k
+    guardar_json(META, meta)
     return meta
 
 
@@ -205,13 +167,12 @@ def deuda_nueva(xlsx: Path, corte: pd.Timestamp) -> float:
 
     filas = list(openpyxl.load_workbook(io.BytesIO(xlsx.read_bytes()), read_only=True, data_only=True)["A.4"].iter_rows(values_only=True))
     enc = next(r for r in filas if sum(hasattr(c, "year") for c in r) > 12)
-    abrev = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
     def mes(c):                                  # los meses preliminares vienen como texto: "jul-26 (*)"
         if hasattr(c, "year"):
             return pd.Timestamp(c.year, c.month, 1)
         m = re.match(r"([a-z]{3})\w*-(\d{2})\b", str(c or "").strip().lower())
-        return pd.Timestamp(2000 + int(m.group(2)), abrev.index(m.group(1)) + 1, 1) if m and m.group(1) in abrev else None
+        return pd.Timestamp(2000 + int(m.group(2)), MESES.index(m.group(1)) + 1, 1) if m and m.group(1) in MESES else None
     cols = [j for j, c in enumerate(enc) if mes(c) is not None and mes(c) > corte]
     texto = lambda r: " ".join(str(x).strip() for x in r[:4] if isinstance(x, str))
     ini = next(k for k, r in enumerate(filas) if texto(r).startswith("1 - Financiamiento"))
@@ -234,14 +195,14 @@ def bajar(forzar: bool = False) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         if "base" in nuevo:
             f, u = nuevo["base"]
-            z = zipfile.ZipFile(io.BytesIO(_get(u, 180)))
+            z = zipfile.ZipFile(io.BytesIO(pedir(u, timeout=180).content))
             mdb = Path(tmp) / "base.mdb"
             mdb.write_bytes(z.read(next(n for n in z.namelist() if n.lower().endswith((".mdb", ".accdb")))))
             importar_base(mdb)
         # si cambió la base hay que recalcular la deuda nueva: se vuelve a leer el último boletín
         f, u = nuevo.get("boletin") or ultimo_boletin()
         xlsx = Path(tmp) / "boletin.xlsx"
-        xlsx.write_bytes(_get(u, 120))
+        xlsx.write_bytes(pedir(u, timeout=120).content)
         importar_boletin(xlsx)
     control(pd.read_csv(VENC, parse_dates=["fecha"]), pd.read_csv(PAGOS, parse_dates=["mes"], index_col="mes"))
 
@@ -303,7 +264,7 @@ def para_tablero(hoy: pd.Timestamp) -> dict | None:
         return None
     v = pd.read_csv(VENC, parse_dates=["fecha"])
     p = pd.read_csv(PAGOS, parse_dates=["mes"], index_col="mes")
-    meta = json.loads(META.read_text(encoding="utf-8"))
+    meta = leer_json(META)
     v["total"] = v["capital"] + v["interes"]
     firme = v[v["clase"] != CONTINGENTE]
     r1 = lambda x: round(float(x), 1)
@@ -388,17 +349,10 @@ if __name__ == "__main__":
     ap.add_argument("--bajar", action="store_true", help="baja e importa lo que haya de nuevo")
     ap.add_argument("--forzar", action="store_true", help="con --bajar o --pendiente: aunque ya esté importado")
     ap.add_argument("--pendiente", action="store_true", help="sólo informa qué hay nuevo")
-    ap.add_argument("--mdb", type=Path)
-    ap.add_argument("--boletin", type=Path)
     a = ap.parse_args()
     if a.pendiente:
         print(" ".join(pendientes(a.forzar)))
     elif a.bajar:
         bajar(a.forzar)
-    elif a.mdb or a.boletin:
-        if a.mdb:
-            importar_base(a.mdb)
-        if a.boletin:
-            importar_boletin(a.boletin)
     else:
         ap.print_help()

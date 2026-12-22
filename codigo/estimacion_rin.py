@@ -1,20 +1,6 @@
 """
-RIN estimada al día: achica el atraso de 2 o 3 días hábiles de las reservas que publica el BCRA.
-
-    estimada(d) = último dato oficial + compras de divisas informadas después de ese dato, hasta d
-
-Las compras salen de compras_diarias.csv (repo privado), que Bruno carga a mano a partir del tuit
-diario del BCRA. Todo lo demás (valuación, pagos, encajes, pasivos) se supone constante hasta que
-llega el dato oficial. Cuando el BCRA publica el dato de un día, la estimación de ese día desaparece
-sola, porque sólo se estima después del último dato oficial.
-
-Formato de compras_diarias.csv (se edita en la web de GitHub):
-    fecha,compra_mm_usd,nota
-    2026-12-17,120,
-    18/12/2026,"85,5",tuit del BCRA
-Fecha AAAA-MM-DD o DD/MM/AAAA; monto en millones de USD (negativo si vendió), con punto o coma
-decimal. Si una fecha se repite, vale la última fila. Las filas que no se entienden se avisan y se
-ignoran: nunca frenan la actualización.
+Reservas estimadas al día: último dato oficial más las compras de divisas informadas después por el BCRA,
+con el resto de los componentes constantes. Cuando llega el dato oficial, reemplaza a la estimación.
 """
 from __future__ import annotations
 
@@ -58,11 +44,7 @@ def leer_compras(path: Path) -> pd.Series:
 
 
 def estimar(base: pd.DataFrame, compras: pd.Series, hasta: pd.Timestamp | None = None) -> dict:
-    """Para cada serie de SERIES con compras posteriores a su último dato oficial:
-
-        {serie: {"desde": fecha oficial, "oficial": valor, "compras": total sumado,
-                 "puntos": [[fecha, valor], ...]}}   # el primer punto es el último dato oficial
-    """
+    """{serie: {"puntos": [[fecha, valor], ...]}}; el primer punto es el último dato oficial."""
     out = {}
     if compras.empty:
         return out
@@ -78,9 +60,6 @@ def estimar(base: pd.DataFrame, compras: pd.Series, hasta: pd.Timestamp | None =
             continue
         acum = c.cumsum()
         out[col] = {
-            "desde": f0.strftime("%Y-%m-%d"),
-            "oficial": round(v0, 1),
-            "compras": round(float(c.sum()), 1),
             "puntos": [[f0.strftime("%Y-%m-%d"), round(v0, 1)]]
                       + [[f.strftime("%Y-%m-%d"), round(v0 + a, 1)] for f, a in acum.items()],
         }

@@ -1,36 +1,23 @@
-"""
-Arma el tablero HTML (docs/index.html) a partir de lo que dejó actualizar_base.py en data/.
-
-    python actualizar_base.py      # primero, baja y calcula todo
-    python tablero.py              # después, arma el tablero
-
-No llama a ninguna API: sólo lee data/base_diaria.csv y reservas_netas.csv (repo privado),
-prepara los datos en JSON y los inserta en tablero_plantilla.html (ECharts).
-También genera la planilla de descarga (docs/monitor_externo_ARGY.xlsx, ver descarga_excel.py).
-"""
+"""Arma el tablero (docs/index.html) y la planilla de descarga con los datos de data/."""
 from __future__ import annotations
 
 import json
 import math
 from datetime import datetime
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-import descarga_excel
 import bandas
 import bonos_provinciales
+import descarga_excel
 import deuda_nacional
 import deuda_provincial
 import estimacion_rin
-import privado
 from bcra_api import hoy_ar
+from comun import COMPRAS_CSV, DATA, DOCS, RAIZ, RESERVAS_NETAS_CSV
 
-AQUI = Path(__file__).parent
-DATA = AQUI / "data"
-PLANTILLA = AQUI / "tablero_plantilla.html"
-SALIDA = AQUI / "docs" / "index.html"
+PLANTILLA = RAIZ / "codigo" / "plantilla.html"
 MARCA = "/*__DATOS__*/null"
 
 # Dólares que se grafican y van a la tablita: columna -> etiqueta.
@@ -93,7 +80,7 @@ PASOS_NETAS_FMI = {
 
 def leer() -> tuple[pd.DataFrame, pd.DataFrame]:
     base = pd.read_csv(DATA / "base_diaria.csv", index_col=0, parse_dates=True)
-    rn = pd.read_csv(privado.RESERVAS_NETAS_CSV, index_col=0, parse_dates=True)   # repo privado
+    rn = pd.read_csv(RESERVAS_NETAS_CSV, index_col=0, parse_dates=True)
     return base, rn
 
 
@@ -103,13 +90,11 @@ def _num(x, dec: int = 4):
     return round(float(x), dec) + 0.0   # + 0.0 evita "-0.0"
 
 
-def serie_columnar(df: pd.DataFrame, cols: list[str], dec: int = 4) -> dict:
-    """{'fechas': [...], 'col': [...]} sin filas totalmente vacías."""
-    d = df[cols].dropna(how="all")
-    out = {"fechas": [f.strftime("%Y-%m-%d") for f in d.index]}
-    for c in cols:
-        out[c] = [_num(v, dec) for v in d[c]]
-    return out
+def compacta(s: pd.Series, dec: int) -> dict:
+    """La serie desde su primer hasta su último dato; "i" es la posición del primero en las fechas."""
+    con_dato = s.notna().to_numpy().nonzero()[0]
+    i, j = (con_dato[0], con_dato[-1] + 1) if len(con_dato) else (0, 0)
+    return {"i": int(i), "v": [_num(x, dec) for x in s.iloc[i:j]]}
 
 
 def ultimo(s: pd.Series) -> tuple[pd.Timestamp | None, float | None]:
@@ -124,20 +109,15 @@ def valor_al(s: pd.Series, fecha: pd.Timestamp) -> tuple[pd.Timestamp | None, fl
     return ultimo(s.loc[:fecha])
 
 
-def variaciones(s: pd.Series) -> dict:
-    """Último valor, variación contra el dato anterior y contra un mes antes."""
-    f, v = ultimo(s)
-    if f is None:
-        return {}
+def medir(s: pd.Series, relativa: bool = True) -> dict | None:
+    """Último dato y su variación contra el anterior y contra un mes antes (en % o en diferencia)."""
     s = s.dropna()
-    ant = s.iloc[-2] if len(s) > 1 else None
+    if s.empty:
+        return None
+    f, v = ultimo(s)
     _, v_mes = valor_al(s, f - pd.DateOffset(months=1))
-    return {
-        "fecha": f.strftime("%Y-%m-%d"),
-        "valor": _num(v),
-        "var_dia": _num(v / ant - 1, 6) if ant else None,
-        "var_mes": _num(v / v_mes - 1, 6) if v_mes else None,
-    }
+    dif = lambda antes: None if antes is None else _num(v / antes - 1 if relativa else v - antes, 6)
+    return {"fecha": f"{f:%Y-%m-%d}", "valor": _num(v), "var_dia": dif(s.iloc[-2] if len(s) > 1 else None), "var_mes": dif(v_mes)}
 
 
 # KPIs de la pestaña Resumen, por grupo: (columna, etiqueta, tipo, ayuda).
@@ -166,28 +146,17 @@ KPIS = {
 }
 
 
-def kpis(base: pd.DataFrame, estimado: dict | None = None) -> list[dict]:
+def kpis(base: pd.DataFrame, estimado: dict) -> list[dict]:
     grupos = []
     for grupo, items in KPIS.items():
         out = []
         for col, etiqueta, tipo, ayuda in items:
-            s = base[col].dropna() if col in base else pd.Series(dtype=float)
-            if s.empty:
-                continue
-            f, v = s.index[-1], s.iloc[-1]
-            _, v_mes = valor_al(s, f - pd.DateOffset(months=1))
-            relativa = tipo in ("ars", "indice", "brl")
-            dif = (lambda a, b: a / b - 1) if relativa else (lambda a, b: a - b)
-            out.append({
-                "id": col, "etiqueta": etiqueta, "tipo": tipo, "ayuda": ayuda,
-                "sentido": SENTIDO.get(col, "neutro"), "nota": NOTAS_NETAS.get(col, "").replace("RIN 1", "RIN") or None,
-                "fecha": f.strftime("%Y-%m-%d"), "valor": _num(v, 6),
-                "var_dia": _num(dif(v, s.iloc[-2]), 6) if len(s) > 1 else None,
-                "var_mes": _num(dif(v, v_mes), 6) if v_mes is not None else None,
-                # RIN y brutas estimadas con las compras del día (ver estimacion_rin.py)
-                "estimado": ({"fecha": estimado[col]["puntos"][-1][0], "valor": estimado[col]["puntos"][-1][1],
-                              "compras": estimado[col]["compras"]} if estimado and col in estimado else None),
-            })
+            m = medir(base[col], relativa=tipo in ("ars", "indice", "brl"))
+            if m:
+                fin = estimado[col]["puntos"][-1] if col in estimado else None
+                out.append({"id": col, "etiqueta": etiqueta, "tipo": tipo, "sentido": SENTIDO[col],
+                            "ayuda": NOTAS_NETAS.get(col, "").replace("RIN 1", "RIN") or ayuda, **m,
+                            "estimado": fin and {"fecha": fin[0], "valor": fin[1]}})
         if out:
             grupos.append({"grupo": grupo, "items": out})
     return grupos
@@ -200,12 +169,7 @@ def factores_rin(hoy: pd.Timestamp) -> list[dict]:
 
 
 def tabla_dolares(base: pd.DataFrame) -> list[dict]:
-    filas = []
-    for col, etq in DOLARES.items():
-        v = variaciones(base[col])
-        if v:
-            filas.append({"id": col, "etiqueta": etq, "sentido": SENTIDO.get(col, "neutro"), **v})
-    return filas
+    return [{"id": c, "etiqueta": e, "sentido": SENTIDO[c], **m} for c, e in DOLARES.items() if (m := medir(base[c]))]
 
 
 def waterfall_mensual(base: pd.DataFrame) -> dict:
@@ -245,53 +209,48 @@ def composicion_netas(rn: pd.DataFrame) -> dict:
         "pasos_fmi": pasos,
         "netas_fmi": _num(r["netas_fmi"], 1),
         # lo que efectivamente se resta (vencimientos 12m o stock, según bopreal_metodo)
-        "bopreal": _num(-r.get("bopreal_restado", r["bopreal"]), 1),
+        "bopreal": _num(-r["bopreal_restado"], 1),
         "netas_ex_bopreal": _num(r["netas_ex_bopreal"], 1),
         "tesoro": _num(-r["dep_tesoro_usd"], 1),
         "netas_ex_bopreal_tesoro": _num(r["netas_ex_bopreal_tesoro"], 1),
     }
 
 
-def armar_datos() -> dict:
-    base, rn = leer()
-    compras = estimacion_rin.leer_compras(privado.COMPRAS_CSV)
-    estimado = estimacion_rin.estimar(base, compras, hasta=pd.Timestamp(hoy_ar()))
+def armar_datos(base: pd.DataFrame, rn: pd.DataFrame) -> dict:
     hoy = pd.Timestamp(hoy_ar())
-    provincias = deuda_provincial.para_tablero(hoy, base["a3500"])
-    ahora = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+    estimado = estimacion_rin.estimar(base, estimacion_rin.leer_compras(COMPRAS_CSV), hasta=hoy)
+    decimales = {**dict.fromkeys([*DOLARES, "banda_inferior", "banda_superior"], 2), **dict.fromkeys(BRECHAS, 4),
+                 **dict.fromkeys(["reservas_brutas", *NETAS], 1)}
     return {
-        "generado": ahora.strftime("%Y-%m-%dT%H:%M"),
-        "etiquetas": {**DOLARES, **BRECHAS, **NETAS, "reservas_brutas": "Reservas Brutas",
-                      "banda_inferior": "Banda inferior", "banda_superior": "Banda superior"},
+        "generado": datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%dT%H:%M"),
+        "etiquetas": {**DOLARES, **BRECHAS, **NETAS, "reservas_brutas": "Reservas Brutas"},
         "kpis": kpis(base, estimado),
         "estimado": estimado,
         "deuda": deuda_nacional.para_tablero(hoy),
-        "provincias": provincias,
+        "provincias": deuda_provincial.para_tablero(hoy, base["a3500"]),
         "factores_rin": factores_rin(hoy),
         "tabla_dolares": tabla_dolares(base),
-        "tc": serie_columnar(base, list(DOLARES) + ["banda_inferior", "banda_superior"], 2),
+        "fechas": [f"{f:%Y-%m-%d}" for f in base.index],
+        "series": {c: compacta(base[c], d) for c, d in decimales.items()},
         "bandas": bandas.para_tablero(hoy),
-        "brechas": serie_columnar(base, list(BRECHAS), 5),
-        "reservas": serie_columnar(base, ["reservas_brutas"] + list(NETAS), 1),
         "waterfall_mes": waterfall_mensual(base),
         "composicion": composicion_netas(rn),
-        "notas_netas": [NOTAS_NETAS[k] for k in NETAS],
+        "notas_netas": list(NOTAS_NETAS.values()),
         "nota_rin": NOTA_RIN,
         "excel": descarga_excel.NOMBRE,
     }
 
 
-def main():
-    datos = armar_datos()
+def main() -> None:
+    base, rn = leer()
     html = PLANTILLA.read_text(encoding="utf-8")
     if MARCA not in html:
         raise ValueError(f"La plantilla no tiene la marca {MARCA}")
-    js = json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    SALIDA.parent.mkdir(exist_ok=True)
-    SALIDA.write_text(html.replace(MARCA, js), encoding="utf-8")
-    print(f"OK: {SALIDA} ({SALIDA.stat().st_size / 1e6:.2f} MB)")
-    xlsx = descarga_excel.generar(*leer(), SALIDA.parent / descarga_excel.NOMBRE)
-    print(f"OK: {xlsx} ({xlsx.stat().st_size / 1e6:.2f} MB)")
+    js = json.dumps(armar_datos(base, rn), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    DOCS.mkdir(exist_ok=True)
+    (DOCS / "index.html").write_text(html.replace(MARCA, js), encoding="utf-8")
+    descarga_excel.generar(base, rn, DOCS / descarga_excel.NOMBRE)
+    print(f"OK: tablero de {(DOCS / 'index.html').stat().st_size / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":

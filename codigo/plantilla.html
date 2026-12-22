@@ -10,15 +10,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
-<!--
-  Plantilla del tablero. NO editar docs/index.html: se pisa cada vez que corre tablero.py.
-  tablero.py reemplaza la marca de DATOS (abajo) por el JSON con los datos del día.
-  Fuente: Aptos si está instalada (PCs con Office); si no, Inter, que es la más parecida en la web.
--->
+<script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
 <style>
 :root {
-  /* Paleta base (Bruno, 22/12/2026): 1DBD8E 2D3F54 52647A 73CC80 004C94 006ECF 3C93FA 00D4C6 0FA69D 028183,
+  /* Paleta base: 1DBD8E 2D3F54 52647A 73CC80 004C94 006ECF 3C93FA 00D4C6 0FA69D 028183,
      más naranja EE6C22, amarillo F5B31B y rojo D63F5C. El orden s1…s7 está verificado para daltonismo:
      no cambiarlo sin volver a medir la separación entre colores contiguos. */
   color-scheme: light;
@@ -55,18 +50,6 @@
   --bueno-fondo: rgba(29,189,142,0.13); --bueno-borde: rgba(29,189,142,0.45); --bueno-txt: #45d6ab;
   --malo-fondo: rgba(224,85,114,0.14); --malo-borde: rgba(224,85,114,0.50); --malo-txt: #f58ca0;
   }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #121c28; --surface: #1b2838; --ink: #eef3f8; --ink-2: #b9c6d4; --muted: #8799ad;
-  --grid: #2a3a4d; --axis: #3f536a; --border: rgba(255,255,255,0.11); --wash: rgba(60,147,250,0.14);
-  --s1: #3c93fa; --s2: #f07f3c; --s3: #0fa69d; --s4: #f0b429;
-  --s5: #e05572; --s6: #8fa3ba; --s7: #73cc80;
-  --sube: #1dbd8e; --baja: #e05572; --banda: rgba(143,163,186,0.14);
-  --franja-fondo: linear-gradient(100deg, #1c2938 0%, #003a72 42%, #004c94 68%, #026466 100%);
-  --sombra: none;
-  --bueno-fondo: rgba(29,189,142,0.13); --bueno-borde: rgba(29,189,142,0.45); --bueno-txt: #45d6ab;
-  --malo-fondo: rgba(224,85,114,0.14); --malo-borde: rgba(224,85,114,0.50); --malo-txt: #f58ca0;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -153,8 +136,8 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .kpi .vars { display: grid; gap: 1px; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .kpi .vars > span { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
 .kpi .vars span b { color: var(--muted); font-weight: 400; }
-.tabla-scroll { max-height: 460px; overflow: auto; margin-bottom: 8px; }
-.tabla-scroll { padding-right: 10px; }   /* para que la barra de desplazamiento no tape los números */
+/* el espacio a la derecha evita que la barra de desplazamiento tape los números */
+.tabla-scroll { max-height: 460px; overflow: auto; margin-bottom: 8px; padding-right: 10px; }
 .tabla-scroll thead th { position: sticky; top: 0; background: var(--surface); }
 #tabla-deuda th:nth-child(2), #tabla-deuda td:nth-child(2) { text-align: left; }
 #tabla-prov td, #tabla-emi td { vertical-align: top; }
@@ -188,11 +171,10 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
   border: 1px solid transparent; border-radius: 6px; padding: 3px 9px; cursor: pointer;
 }
 .controles button:hover { background: var(--wash); }
-.controles button[aria-pressed="true"] { color: var(--surface); background: var(--acento-boton, var(--s1)); font-weight: 600; }
+.controles button[aria-pressed="true"] { color: #ffffff; background: var(--acento-boton); font-weight: 600; }
 #reservas { --acento-boton: #028183; }
 #deuda { --acento-boton: #c2500f; }
 #dolares { --acento-boton: #006ecf; }
-.controles button[aria-pressed="true"] { color: #ffffff; }
 .controles input[type="checkbox"] { accent-color: var(--s1); }
 .controles label { font-size: 12.5px; color: var(--ink-2); margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .grafico { width: 100%; height: 420px; }
@@ -416,7 +398,7 @@ footer a { color: var(--ink-2); }
       <a href="https://x.com/PintorBruno" target="_blank" rel="noopener">X / Twitter</a>
       <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://github.com/Brunopintor/monitor_externo_ARGY" target="_blank" rel="noopener">Código en GitHub</a></p>
-    <p>Fuente: BCRA, Secretaría de Finanzas, Coordinación Fiscal Provincial, ArgentinaDatos, DolarApi, Yahoo Finance y Reserva Federal.</p>
+    <p>Fuente: BCRA, Secretaría de Finanzas, Coordinación Fiscal Provincial, ArgentinaDatos, Yahoo Finance y Reserva Federal.</p>
   </footer>
 </div>
 
@@ -424,7 +406,7 @@ footer a { color: var(--ink-2); }
 const D = /*__DATOS__*/null;
 
 // ---------- Formatos (es-AR) ----------
-// En la página ningún número lleva más de un decimal (pedido de Bruno); el detalle completo está en el Excel
+// En la página ningún número lleva más de un decimal; el detalle completo está en el Excel
 const nf = (d) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const nfs = (d) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d, signDisplay: "exceptZero" });
 const F = {
@@ -501,7 +483,7 @@ function resumen() {
   };
   const armar = (g, acento, nota, boton) => {
     const una = new Set(g.items.map((k) => k.fecha)).size === 1;   // si las fechas difieren, va en cada fila
-    const filas = g.items.map((k) => `<tr><td class="izq"><span title="${k.nota || k.ayuda || ""}">${k.etiqueta}</span>${una ? "" : `<span class="fecha">al ${fCorta(k.fecha)}</span>`}</td>
+    const filas = g.items.map((k) => `<tr><td class="izq"><span title="${k.ayuda || ""}">${k.etiqueta}</span>${una ? "" : `<span class="fecha">al ${fCorta(k.fecha)}</span>`}</td>
       <td><b>${FMT_KPI[k.tipo].val(k.valor)}</b></td><td>${chip(k, k.var_dia, 1)}</td><td>${chip(k, k.var_mes, 1)}</td></tr>`).join("");
     return bloque(g.grupo, acento, una ? g.items[0].fecha : null,
       `<table><thead><tr><th></th><th></th><th>Día</th><th>Mes</th></tr></thead><tbody>${filas}</tbody></table>`, nota, boton);
@@ -548,11 +530,15 @@ function tablaDolares() {
 
 // ---------- Helpers de ECharts ----------
 const graficos = {};
-function pares(bloque, col) {
-  const f = bloque.fechas, v = bloque[col], out = [];
-  for (let i = 0; i < f.length; i++) if (v[i] != null) out.push([f[i], v[i]]);
+// Cada serie viene sin los vacíos de las puntas: "i" es la posición de su primer dato en D.fechas
+function pares(id) {
+  const { i, v } = D.series[id], out = [];
+  for (let k = 0; k < v.length; k++) if (v[k] != null) out.push([D.fechas[i + k], v[k]]);
   return out;
 }
+const ultima = (ids) => ids.map((id) => D.fechas[D.series[id].i + D.series[id].v.length - 1]).sort().pop();
+// Renglón de un tooltip: nombre a la izquierda, valor a la derecha
+const renglon = (a, b, estilo = "") => `<div style="display:flex;justify-content:space-between;gap:16px;${estilo}"><span>${a}</span>${b}</div>`;
 function tooltipEje(fmtValor) {
   return {
     trigger: "axis",
@@ -563,22 +549,18 @@ function tooltipEje(fmtValor) {
     formatter: (ps) => {
       if (!ps.length) return "";
       const fecha = fLarga(aFecha(ps[0].value[0]));
-      let html = `<div style="font-weight:600;margin-bottom:4px">${fecha}</div>`, banda = null, proy = false;
-      const oficiales = new Set(ps.filter((p) => !String(p.seriesId).endsWith("_est")).map((p) => p.seriesName));
+      let html = `<div style="font-weight:600;margin-bottom:4px">${fecha}</div>`, piso = null, techo = null, proy = false;
+      const esEstimado = (p) => String(p.seriesId).endsWith("_est");
+      const oficiales = new Set(ps.filter((p) => !esEstimado(p)).map((p) => p.seriesName));
       for (const p of ps) {
-        if (String(p.seriesId).endsWith("_est")) {
-          if (oficiales.has(p.seriesName)) continue;   // ese día hay dato oficial
-          html += `<div style="display:flex;justify-content:space-between;gap:16px"><span>${p.marker}${p.seriesName} <i style="color:${T.muted}">(estimado)</i></span><b>${fmtValor(p.value[1])}</b></div>`;
-          continue;
-        }
-        if (p.seriesId === "bandap_inf") { proy = true; banda = banda || {}; banda.inf = p.value[1]; continue; }
-        if (p.seriesId === "bandap_sup") { banda = banda || {}; banda.sup = p.value[2]; continue; }
-        if (p.seriesId === "banda_inf") { banda = banda || {}; banda.inf = p.value[1]; continue; }
-        if (p.seriesId === "banda_sup") { banda = banda || {}; banda.sup = p.value[2]; continue; }
-        html += `<div style="display:flex;justify-content:space-between;gap:16px"><span>${p.marker}${p.seriesName}</span><b>${fmtValor(p.value[1])}</b></div>`;
+        if (esEstimado(p) && oficiales.has(p.seriesName)) continue;   // ese día hay dato oficial
+        const banda = /^banda(p?)_(inf|sup)$/.exec(p.seriesId);
+        if (!banda) html += renglon(p.marker + p.seriesName + (esEstimado(p) ? ` <i style="color:${T.muted}">(estimado)</i>` : ""), `<b>${fmtValor(p.value[1])}</b>`);
+        else if (banda[2] === "inf") { piso = p.value[1]; proy = proy || !!banda[1]; }
+        else techo = p.value[2];
       }
-      if (banda && banda.inf != null)
-        html += `<div style="display:flex;justify-content:space-between;gap:16px;color:${T.ink2}"><span>Banda${proy ? " proyectada" : ""}</span><span>${fmtValor(banda.inf)} – ${fmtValor(banda.sup)}</span></div>`;
+      if (piso != null)
+        html += renglon(`Banda${proy ? " proyectada" : ""}`, `<span>${fmtValor(piso)} – ${fmtValor(techo)}</span>`, `color:${T.ink2}`);
       return html;
     },
   };
@@ -653,21 +635,17 @@ function iniciar(nombre, el, opt, ultimaFecha, periodoInicial, proyectadoHasta) 
   }
   return g;
 }
-const ultima = (bloque) => bloque.fechas[bloque.fechas.length - 1];
 
 // ---------- Gráfico 1: tipos de cambio con banda ----------
 const VISIBLES_TC = ["a3500", "mep_venta", "ccl_venta", "blue_venta"];
 function graficoTC() {
-  const tc = D.tc, E = D.etiquetas, log = document.getElementById("tc-log").checked;
+  const E = D.etiquetas, log = document.getElementById("tc-log").checked, dolares = D.tabla_dolares.map((f) => f.id);
   const series = [];
   // Banda: piso (línea) + ancho apilado (área) para sombrear entre piso y techo
-  const inf = [], sup = [];
-  for (let i = 0; i < tc.fechas.length; i++) {
-    const a = tc.banda_inferior[i], b = tc.banda_superior[i];
-    if (a != null && b != null) { inf.push([tc.fechas[i], a]); sup.push([tc.fechas[i], b - a, b]); }
-  }
+  const inf = pares("banda_inferior"), techo = new Map(pares("banda_superior"));
+  const sup = inf.map(([f, a]) => [f, techo.get(f) - a, techo.get(f)]);
   const B = D.bandas, proy = B ? B.proyectada : [];
-  for (const [f, a, b] of B ? B.publicada : []) if (f > tc.fechas[tc.fechas.length - 1]) { inf.push([f, a]); sup.push([f, b - a, b]); }
+  for (const [f, a, b] of B ? B.publicada : []) { inf.push([f, a]); sup.push([f, b - a, b]); }
   const estiloBanda = { width: 1, type: [4, 3], color: T.muted };
   series.push({ id: "banda_inf", name: "Banda cambiaria", type: "line", data: inf, stack: "banda", showSymbol: false,
                 lineStyle: estiloBanda, itemStyle: { color: T.muted }, z: 1 });
@@ -684,10 +662,8 @@ function graficoTC() {
     document.getElementById("nota-tc").textContent = `Banda proyectada al ${fLarga(aFecha(u[0]))}: ${nf(0).format(u[1])} – ${nf(0).format(u[2])}. `
       + `Cada mes se mueve con la inflación de dos meses antes: IPC del INDEC hasta ${mesTxt(B.ultimo_ipc)} y después la mediana del REM del BCRA (${mesTxt(B.rem)}).`;
   }
-  for (const id of Object.keys(COLOR).filter((k) => k in tc && !k.startsWith("banda")))
-    series.push(linea(id, E[id], pares(tc, id)));
-  const sel = {};
-  for (const id of Object.keys(COLOR)) if (id in tc) sel[E[id]] = VISIBLES_TC.includes(id);
+  for (const id of dolares) series.push(linea(id, E[id], pares(id)));
+  const sel = Object.fromEntries(dolares.map((id) => [E[id], VISIBLES_TC.includes(id)]));
   sel["Banda cambiaria"] = true;
   const opt = base((v) => nf(0).format(v));
   opt.legend.selected = sel;
@@ -696,63 +672,59 @@ function graficoTC() {
   opt.yAxis.logBase = 10;
   opt.tooltip = tooltipEje((v) => nf(1).format(v));
   opt.series = series;
-  iniciar("tc", "g-tc", opt, ultima(tc), "4A", proy.length ? proy[proy.length - 1][0] : null);
+  iniciar("tc", "g-tc", opt, ultima(dolares), "4A", proy.length ? proy[proy.length - 1][0] : null);
 }
 
 // ---------- Gráfico 2: brechas ----------
 function graficoBrechas() {
-  const b = D.brechas, E = D.etiquetas;
+  const E = D.etiquetas, ids = ["brecha_mep", "brecha_ccl", "brecha_blue"];
   const opt = base((v) => nf(0).format(v * 100) + " %");
   opt.tooltip = tooltipEje((v) => F.pct(v));
-  opt.series = Object.keys(D.brechas).filter((k) => k !== "fechas").map((id) => linea(id, E[id], pares(b, id)));
+  opt.series = ids.map((id) => linea(id, E[id], pares(id)));
   opt.series[0].markLine = { silent: true, symbol: "none", label: { show: false },
                              lineStyle: { color: T.axis, type: "solid", width: 1 }, data: [{ yAxis: 0 }] };
-  iniciar("brechas", "g-brechas", opt, ultima(b), "4A");
+  iniciar("brechas", "g-brechas", opt, ultima(ids), "4A");
 }
 
 // ---------- Gráfico 3: reservas brutas y netas ----------
 // Tramo estimado (punteado) desde el último dato oficial: mismo nombre que la serie oficial,
 // así la leyenda prende y apaga las dos juntas.
 function seriesEstimadas(ids) {
-  return ids.filter((id) => D.estimado && D.estimado[id]).map((id) => ({
+  return ids.filter((id) => D.estimado[id]).map((id) => ({
     id: id + "_est", name: D.etiquetas[id], type: "line", data: D.estimado[id].puntos,
     showSymbol: true, symbol: "circle", symbolSize: 6, z: 3,
     lineStyle: { width: 2, type: [5, 4], color: color(id) }, itemStyle: { color: color(id) },
   }));
 }
-function ultimaConEstimado(bloque, ids) {
-  const fechas = [ultima(bloque)].concat(ids.filter((id) => D.estimado && D.estimado[id])
-    .map((id) => D.estimado[id].puntos[D.estimado[id].puntos.length - 1][0]));
-  return fechas.sort().pop();
-}
+const ultimaConEstimado = (ids) => ids.filter((id) => D.estimado[id]).map((id) => D.estimado[id].puntos.at(-1)[0]).concat(ultima(ids)).sort().pop();
 
 // Brutas y netas van en gráficos separados: en uno solo, la escala de las brutas (~50.000)
 // aplasta los movimientos de las netas.
 function graficoBrutas() {
-  const r = D.reservas, E = D.etiquetas;
+  const E = D.etiquetas;
   const opt = base((v) => nf(0).format(v));
   opt.yAxis.scale = false;
   opt.legend.show = false;   // una sola serie: el título la nombra
   opt.grid.top = 16;
   opt.tooltip = tooltipEje((v) => nf(0).format(v));
-  opt.series = [linea("reservas_brutas", E.reservas_brutas, pares(r, "reservas_brutas"))]
+  opt.series = [linea("reservas_brutas", E.reservas_brutas, pares("reservas_brutas"))]
     .concat(seriesEstimadas(["reservas_brutas"]));
-  iniciar("brutas", "g-brutas", opt, ultimaConEstimado(r, ["reservas_brutas"]), "Todo");
+  iniciar("brutas", "g-brutas", opt, ultimaConEstimado(["reservas_brutas"]), "Todo");
 }
 function graficoNetas() {
   document.getElementById("nota-reservas").innerHTML = [D.nota_rin]
     .concat(D.notas_netas.map((n, j) => `<b>RIN ${j + 1}:</b> ${n}`)).join("<br>");
-  const r = D.reservas, E = D.etiquetas;
+  const E = D.etiquetas;
   const ids = ["netas_fmi", "netas_ex_bopreal", "netas_ex_bopreal_tesoro"];
   const opt = base((v) => nf(0).format(v));
   opt.tooltip = tooltipEje((v) => nf(0).format(v));
-  opt.series = ids.map((id) => linea(id, E[id], pares(r, id))).concat(seriesEstimadas(ids));
-  if (ids.some((id) => D.estimado && D.estimado[id]))
+  opt.series = ids.map((id) => linea(id, E[id], pares(id))).concat(seriesEstimadas(ids));
+  if (ids.some((id) => D.estimado[id]))
     document.getElementById("nota-reservas").innerHTML += "<br><b>Línea punteada:</b> estimación con las compras diarias de divisas "
       + "informadas por el BCRA, con el resto de los componentes constantes hasta el dato oficial.";
   opt.series[0].markLine = { silent: true, symbol: "none", label: { show: false },
                              lineStyle: { color: T.axis, type: "solid", width: 1 }, data: [{ yAxis: 0 }] };
-  iniciar("netas", "g-netas", opt, ultimaConEstimado(r, ids), "Todo");
+  iniciar("netas", "g-netas", opt, ultimaConEstimado(ids), "Todo");
 }
 
 // ---------- Waterfalls ----------
@@ -842,10 +814,10 @@ function botones(id, etiquetas, elegido, alElegir) {
     c.appendChild(b);
   });
 }
+const caja = (etq, fecha, val, detalle, clase = "") => `<div class="kpi ${clase}"><div class="etq"><span>${etq}</span><span class="fecha">${fecha}</span></div>
+  <div class="val">${val}</div><div class="ayuda">${detalle}</div></div>`;
 function kpisDeuda() {
   const d = D.deuda, mm = (x) => nf(0).format(x);
-  const caja = (etq, fecha, val, detalle, clase = "") => `<div class="kpi ${clase}"><div class="etq"><span>${etq}</span><span class="fecha">${fecha}</span></div>
-    <div class="val">${val}</div><div class="ayuda">${detalle}</div></div>`;
   const v = (etq, w) => caja(etq, "hasta el " + fLarga(aFecha(w.hasta)), mm(w.total),
     `Capital ${mm(w.capital)} · interés ${mm(w.interes)}` + (w.intra >= 1 ? `<br>Con el BCRA y sector público: ${mm(w.intra)}` : ""));
   const g = d.grande, dias = g ? Math.round((aFecha(g.fecha) - aFecha(d.hoy)) / 864e5) : 0;
@@ -867,7 +839,7 @@ function tooltipBarras(titulo) {
   t.axisPointer = { type: "shadow", shadowStyle: { color: T.banda } };
   t.formatter = (ps) => {
     const x = ps.filter((p) => p.value > 0);
-    const fila = (a, b) => `<div style="display:flex;justify-content:space-between;gap:16px"><span>${a}</span><b>${b}</b></div>`;
+    const fila = (a, b) => renglon(a, `<b>${b}</b>`);
     return `<div style="font-weight:600;margin-bottom:4px">${titulo(ps[0])}</div>`
       + x.map((p) => fila(p.marker + p.seriesName, nf(0).format(p.value))).join("")
       + (x.length > 1 ? fila("Total", nf(0).format(x.reduce((s, p) => s + p.value, 0))) : "");
@@ -924,18 +896,16 @@ function tablaDeuda() {
 }
 
 // ---------- Deuda provincial ----------
-const cajaDeuda = (etq, fecha, val, detalle) => `<div class="kpi"><div class="etq"><span>${etq}</span><span class="fecha">${fecha}</span></div>
-  <div class="val">${val}</div><div class="ayuda">${detalle}</div></div>`;
 const estadoProv = { ventana: 0 };
 function deudaProvincial() {
   calendarioProvincial();
   const p = D.provincias, mm = (x) => nf(0).format(x), [a0, a1] = p.anios;
   const pct = (x) => nf(0).format(x * 100) + " %";
   document.getElementById("kpis-prov").innerHTML =
-    cajaDeuda(`Vencen en ${a0}`, "bonos internacionales", mm(p.total0), `${a1}: ${mm(p.total1)}`)
-    + cajaDeuda(`${p.mayor}, ${a0}`, "la que más vence", mm(p.mayor0), `${pct(p.mayor0 / p.total0)} del total de las provincias`)
-    + cajaDeuda("Bonos internacionales", `dic ${p.f_pdf.slice(2, 4)}`, mm(p.stock_externo), "Capital pendiente")
-    + cajaDeuda("Deuda total", `al ${fCorta(p.f_stock)}`, mm(p.stock_total), "Todas las monedas y acreedores");
+    caja(`Vencen en ${a0}`, "bonos internacionales", mm(p.total0), `${a1}: ${mm(p.total1)}`)
+    + caja(`${p.mayor}, ${a0}`, "la que más vence", mm(p.mayor0), `${pct(p.mayor0 / p.total0)} del total de las provincias`)
+    + caja("Bonos internacionales", `dic ${p.f_pdf.slice(2, 4)}`, mm(p.stock_externo), "Capital pendiente")
+    + caja("Deuda total", `al ${fCorta(p.f_stock)}`, mm(p.stock_total), "Todas las monedas y acreedores");
 
   const o = baseBarras(p.anios.map(String));
   delete o.dataZoom;
@@ -1096,7 +1066,8 @@ if (!D) {
     <a href="https://brunopintor.github.io/monitor_externo_ARGY/">brunopintor.github.io/monitor_externo_ARGY</a>
     o el archivo <code>docs/index.html</code>.</p>`;
 } else {
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(dibujarTodo);
+  // "load" espera a ECharts, que se carga sin frenar la página
+  window.addEventListener("load", () => document.fonts.ready.then(dibujarTodo));
 }
 </script>
 </body>

@@ -9,26 +9,20 @@ Qué inflación usa cada mes, en este orden:
   2. Mediana mensual del REM del BCRA (unos seis meses hacia adelante).
   3. Más allá del REM mensual: la tasa mensual pareja que hace cumplir la mediana del REM para ese año.
 Las bandas que el BCRA ya publicó a futuro se respetan; la proyección empieza el día siguiente.
-
-    python bandas.py      # baja IPC, REM y bandas, y rehace la proyección
-Deja data/bandas_proyectadas.json, que lee el tablero.
 """
 from __future__ import annotations
 
 import io
-import json
 import re
 import warnings
-from pathlib import Path
 
 import pandas as pd
-import requests
 
-from bcra_api import BCRA, hoy_ar
+import bcra_api
+from comun import DATA, enlaces, guardar_json, leer_json, pedir
 
-JSON = Path(__file__).parent / "data" / "bandas_proyectadas.json"
-WEB = "https://www.bcra.gob.ar"
-PAGINA_REM = f"{WEB}/relevamiento-expectativas-mercado-rem/"
+JSON = DATA / "bandas_proyectadas.json"
+PAGINA_REM = "https://www.bcra.gob.ar/relevamiento-expectativas-mercado-rem/"
 HASTA_ANIO = 2027
 IPC, PISO, TECHO = 27, 1187, 1188
 
@@ -58,16 +52,9 @@ def leer_rem(contenido: bytes) -> dict:
 
 
 def bajar_rem() -> dict:
-    cab = {"User-Agent": "Mozilla/5.0"}
-    r = requests.get(PAGINA_REM, headers=cab, timeout=60)
-    r.raise_for_status()
-    links = re.findall(r'href="([^"]*relevamiento-expectativas-mercado-tablas-(20\d\d-\d\d)\.xlsx)"', r.text)
-    if not links:
-        raise RuntimeError("no encontré las tablas del REM en la página del BCRA")
-    u, mes = max(links, key=lambda x: x[1])
-    x = requests.get(u if u.startswith("http") else WEB + u, headers=cab, timeout=60)
-    x.raise_for_status()
-    return leer_rem(x.content) | {"mes": mes}
+    patron = r"expectativas-mercado-tablas-(20\d\d-\d\d)\.xlsx$"
+    mes, url = max((re.search(patron, u)[1], u) for u in enlaces(PAGINA_REM, patron))
+    return leer_rem(pedir(url).content) | {"mes": mes}
 
 
 def inflacion(ipc: pd.Series, rem: dict, desde: str, hasta: str) -> dict[str, tuple[float, str]]:
@@ -102,16 +89,16 @@ def proyectar(piso: float, techo: float, desde: pd.Timestamp, hasta: pd.Timestam
     return pd.DataFrame(filas, columns=["fecha", "piso", "techo"]).set_index("fecha")
 
 
-def actualizar() -> dict:
-    b, hoy = BCRA(), pd.Timestamp(hoy_ar())
-    pub = b.series({"piso": PISO, "techo": TECHO}, desde="2025-12-01").dropna()
-    ipc = b.serie(IPC, desde="2025-01-01")
+def actualizar() -> None:
+    hoy = pd.Timestamp(bcra_api.hoy_ar())
+    pub = bcra_api.series({"piso": PISO, "techo": TECHO}, desde="2025-12-01").dropna()
+    ipc = bcra_api.serie(IPC, desde="2025-01-01")
     try:
         rem = bajar_rem()
     except Exception as e:  # noqa: BLE001 — si el REM no se puede leer, sigue el último bajado
         if not JSON.exists():
             raise
-        rem = json.loads(JSON.read_text(encoding="utf-8"))["rem"]
+        rem = leer_json(JSON)["rem"]
         print(f"AVISO: no pude actualizar el REM, sigo con el de {rem['mes']}: {e}")
     ult, fin = pub.index[-1], pd.Timestamp(max(HASTA_ANIO, hoy.year), 12, 31)
 
@@ -127,26 +114,20 @@ def actualizar() -> dict:
     pro = proyectar(*pub.loc[ult], ult, fin, infl)
     pro = pro[pro.index.day_of_week < 5]
     serie = lambda d: [[f"{f:%Y-%m-%d}", round(float(x.piso), 2), round(float(x.techo), 2)] for f, x in d.iterrows()]
-    meses = [{"mes": str(p), "inflacion": round(infl[str(p - 2)][0], 2), "fuente": infl[str(p - 2)][1],
-              "piso": round(float(g["piso"].iloc[-1]), 2), "techo": round(float(g["techo"].iloc[-1]), 2)}
-             for p, g in pro.groupby(pro.index.to_period("M"))]
     d = {"rem": rem, "ultimo_ipc": f"{ipc.dropna().index[-1]:%Y-%m}", "publicada_hasta": f"{ult:%Y-%m-%d}",
-         "publicada": serie(fut), "proyectada": serie(pro), "meses": meses}
-    JSON.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
+         "publicada": serie(fut), "proyectada": serie(pro)}
+    guardar_json(JSON, d, separators=(",", ":"))
     print(f"Bandas: publicadas hasta {ult:%d/%m/%Y}, proyectadas hasta {fin:%d/%m/%Y} (IPC a {d['ultimo_ipc']}, REM de {rem['mes']}; "
           f"desvío de control {desvio:.3%})")
-    return d
 
 
 def para_tablero(hoy: pd.Timestamp) -> dict | None:
-    if not JSON.exists():
+    d, corte = leer_json(JSON), f"{hoy:%Y-%m-%d}"
+    if not d:
         return None
-    d = json.loads(JSON.read_text(encoding="utf-8"))
-    corte = f"{hoy:%Y-%m-%d}"
     return {k: [x for x in d[k] if x[0] > corte] for k in ("publicada", "proyectada")} | {
-        "meses": d["meses"], "ultimo_ipc": d["ultimo_ipc"], "rem": d["rem"]["mes"]}
+        "ultimo_ipc": d["ultimo_ipc"], "rem": d["rem"]["mes"]}
 
 
 if __name__ == "__main__":
-    for m in actualizar()["meses"]:
-        print(f"  {m['mes']}  {m['inflacion']:5.2f} %  {m['fuente']:9s}  {m['piso']:8.2f}  {m['techo']:8.2f}")
+    actualizar()

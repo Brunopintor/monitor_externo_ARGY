@@ -5,22 +5,18 @@ Las condiciones de cada bono se cargan a mano en BONOS (no hay una fuente oficia
 bajable). Se tomaron de prospectos, avisos de pago de las provincias, Politikon Chaco y Docta.
 El informe oficial que baja deuda_provincial.py da totales por año: sirve para controlar esta tabla.
 
-    python bonos_provinciales.py      # compara contra el informe oficial y muestra lo próximo a pagar
-
 Cada bono: provincia, código, valor nominal vigente (millones, en su moneda y ya neto de recompras), cupón anual,
 pagos por año y cuotas de capital {fecha: % del valor nominal}. El interés se calcula 30/360 sobre el capital
 pendiente. Las fechas son las del contrato: si caen en día no hábil, se paga el siguiente.
 """
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 import pandas as pd
+
+from comun import MESES
 
 EUR_USD = 1.12          # el tipo de cambio que usa el informe oficial para los bonos en euros
 TOLERANCIA = 0.03       # diferencia admitida contra el total anual oficial
-MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 
 def _serie(primera: str, meses: int, porcentajes: list[float]) -> dict[str, float]:
@@ -142,13 +138,3 @@ def controlar(oficial: dict) -> list[str]:
                    for b in BONOS):
             avisos.append(f"falta cargar el cronograma de {e['bono']} ({e['provincia']}, {e['monto']:,.0f} MM, vence {e['vencimiento']})")
     return avisos
-
-
-if __name__ == "__main__":
-    of = json.loads((Path(__file__).parent / "data" / "deuda_provincial.json").read_text(encoding="utf-8"))
-    v = pagos()
-    anual = v.groupby(["provincia", v["fecha"].dt.year])["total"].sum()
-    for prov, p in of["perfil"]["provincias"].items():
-        print(f"{prov:17s}", " ".join(f"{x:6.1f}/{anual.get((prov, a), 0):6.1f}" for a, x in zip(of["perfil"]["anios"], p["anios"])))
-    print("\n".join(controlar(of)) or "Sin diferencias nuevas contra el informe oficial")
-    print(v.head(25).to_string(index=False, float_format="%.1f"))

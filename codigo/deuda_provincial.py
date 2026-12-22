@@ -13,31 +13,26 @@ contra ese total anual.
 Los pesos se pasan a dólares con el A3500: el stock, al del cierre del trimestre; los servicios, al
 promedio de lo que va del año.
 
-    python deuda_provincial.py --bajar            # importa lo que haya cambiado
-    python deuda_provincial.py --bajar --forzar   # vuelve a importar todo
-Deja data/deuda_provincial.json, que se versiona. La corrida diaria lo lee con para_tablero().
+    python deuda_provincial.py [--forzar]      # importa lo que haya cambiado (o todo)
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import io
-import json
 import logging
 import re
 import unicodedata
 import warnings
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import pandas as pd
 
 import bonos_provinciales
-from deuda_nacional import WEB, _get
+from comun import DATA, enlaces, guardar_json, leer_json, pedir
 
-DATA = Path(__file__).parent / "data"
 JSON = DATA / "deuda_provincial.json"
-RAIZ = "/economia/sechacienda/coordinacion-fiscal-provincial/deuda-publica-provincial"
+PAGINA = "https://www.argentina.gob.ar/economia/sechacienda/coordinacion-fiscal-provincial/deuda-publica-provincial"
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
          "noviembre", "diciembre"]
 PROVINCIAS = ["Buenos Aires", "CABA", "Catamarca", "Chaco", "Chubut", "Córdoba", "Corrientes", "Entre Ríos", "Formosa",
@@ -83,8 +78,7 @@ def _perfil(lineas: list[str]) -> dict:
     enc = next(x for x in tabla if "Jurisdicción" in x or len(re.findall(r"\b20\d\d\b", x)) > 6)
     if len(re.findall(r"\b20\d\d\b", enc)) <= 6:
         enc = max(tabla, key=lambda x: len(re.findall(r"\b20\d\d\b", x)))
-    anios = [int(a) for a in re.findall(r"(?<![-\d])(20\d\d)(?!\s*\(|-|\d)", enc)]
-    anios = [a for a in sorted(set(anios))]
+    anios = sorted({int(a) for a in re.findall(r"(?<![-\d])(20\d\d)(?!\s*\(|-|\d)", enc)})
     prov, total = {}, None
     for x in tabla:
         c = re.split(r"\s{2,}", x.strip())
@@ -203,24 +197,16 @@ def _controlar(prov: dict, total: dict | None, clave: str, que: str) -> None:
 
 
 # ------------------------------------------------------------------ descarga
-def _links(pagina: str, patron: str) -> list[str]:
-    html = _get(WEB + RAIZ + pagina).decode("utf-8", "ignore")
-    out = [h if h.startswith("http") else WEB + h for h in re.findall(r'href="([^"]+)"', html) if re.search(patron, h, re.I)]
-    if not out:
-        raise RuntimeError(f"no encontré archivos en {pagina}")
-    return list(dict.fromkeys(out))
-
-
 def _mas_nuevo(pagina: str, leer) -> dict:
     """La página lista primero el año en curso, un archivo por trimestre. Los nombres cambian seguido,
     así que se miran los primeros cuatro y manda la fecha que figura adentro de cada planilla."""
     ok, errores = [], []
-    urls = _links(pagina, r"\.xlsx?$")[:4]
+    urls = enlaces(PAGINA + pagina, r"(?i)\.xlsx?$")[:4]
     with ThreadPoolExecutor(4) as ex:
-        bajadas = [ex.submit(_get, u) for u in urls]
+        bajadas = [ex.submit(pedir, u) for u in urls]
     for u, b in zip(urls, bajadas):
         try:
-            ok.append(leer(b.result()) | {"archivo": u.split("/")[-1]})
+            ok.append(leer(b.result().content) | {"archivo": u.split("/")[-1]})
         except Exception as e:  # noqa: BLE001 — un archivo raro no impide usar los otros
             errores.append(f"{u.split('/')[-1]}: {e}")
     if not ok:
@@ -228,13 +214,12 @@ def _mas_nuevo(pagina: str, leer) -> dict:
     return max(ok, key=lambda d: d["fecha"])
 
 
-def bajar(forzar: bool = False) -> list[str]:
-    """Actualiza el JSON con lo que haya cambiado y devuelve qué cambió. Cada fuente es independiente."""
-    d = json.loads(JSON.read_text(encoding="utf-8")) if JSON.exists() else {}
+def bajar(forzar: bool = False) -> None:
+    """Actualiza el JSON con lo que haya cambiado. Cada fuente es independiente."""
+    d = leer_json(JSON)
     cambios = []
     try:
-        u = _links("/bonos-internacionales", r"\.pdf$")[0]
-        pdf = _get(u)
+        pdf = pedir(enlaces(f"{PAGINA}/bonos-internacionales", r"(?i)\.pdf$")[0]).content
         huella = hashlib.sha256(pdf).hexdigest()[:16]
         if forzar or d.get("pdf", {}).get("huella") != huella:
             from pypdf import PdfReader
@@ -256,19 +241,16 @@ def bajar(forzar: bool = False) -> list[str]:
         except Exception as e:  # noqa: BLE001
             print(f"AVISO deuda provincial, {clave}: {e}")
     if cambios:
-        JSON.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+        guardar_json(JSON, d, indent=1)
     if {"perfil", "emisiones"} <= d.keys():
         for x in bonos_provinciales.controlar(d):
             print("AVISO cronogramas provinciales:", x)
     print("Deuda provincial:", "; ".join(cambios) if cambios else "sin novedades")
-    return cambios
 
 
 # ------------------------------------------------------------------ datos para el tablero
 def para_tablero(hoy: pd.Timestamp, a3500: pd.Series) -> dict | None:
-    if not JSON.exists():
-        return None
-    d = json.loads(JSON.read_text(encoding="utf-8"))
+    d = leer_json(JSON)
     if not {"perfil", "emisiones", "stock", "servicios"} <= d.keys():
         return None
     p, anios = d["perfil"]["provincias"], d["perfil"]["anios"]
@@ -308,10 +290,5 @@ def para_tablero(hoy: pd.Timestamp, a3500: pd.Series) -> dict | None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bajar", action="store_true")
     ap.add_argument("--forzar", action="store_true")
-    a = ap.parse_args()
-    if a.bajar:
-        bajar(a.forzar)
-    else:
-        ap.print_help()
+    bajar(ap.parse_args().forzar)

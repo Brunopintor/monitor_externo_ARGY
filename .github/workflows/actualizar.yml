@@ -1,8 +1,3 @@
-# Actualización diaria del tablero.
-# Corre de lunes a viernes a las 19:00 de Argentina (22:00 UTC), y también a mano desde
-# la pestaña Actions (botón "Run workflow").
-# 1) baja los datos y arma el tablero, 2) commitea data/ y docs/ si cambiaron,
-# 3) publica docs/ en GitHub Pages.
 name: Actualizar tablero
 
 on:
@@ -16,7 +11,7 @@ on:
         default: false
 
 permissions:
-  contents: write   # commitear data/ y docs/
+  contents: write   # guardar data/
   pages: write      # publicar en Pages
   id-token: write   # requerido por deploy-pages
 
@@ -51,7 +46,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Actualizar base (BCRA, paralelos, DXY, pasivos automáticos, reservas netas)
-        run: python actualizar_base.py
+        run: python codigo/actualizar_base.py
 
       # Base trimestral y boletín mensual de la Secretaría de Finanzas: sólo se importa si hay algo nuevo.
       # Si la web no responde o cambia el formato, se avisa y el tablero sigue con lo último importado.
@@ -59,22 +54,22 @@ jobs:
         continue-on-error: true
         run: |
           FORZAR="${{ inputs.forzar_deuda && '--forzar' || '' }}"
-          NUEVO=$(python deuda_nacional.py --pendiente $FORZAR)
+          NUEVO=$(python codigo/deuda_nacional.py --pendiente $FORZAR)
           echo "Novedades de deuda: ${NUEVO:-ninguna}"
           if [[ "$NUEVO" == *base* ]]; then sudo apt-get install -y -qq mdbtools > /dev/null; fi
-          if [[ -n "$NUEVO" ]]; then python deuda_nacional.py --bajar $FORZAR; fi
+          if [[ -n "$NUEVO" ]]; then python codigo/deuda_nacional.py --bajar $FORZAR; fi
 
       - name: Actualizar deuda provincial (Coordinación Fiscal Provincial)
         continue-on-error: true
-        run: python deuda_provincial.py --bajar
+        run: python codigo/deuda_provincial.py
 
       # IPC, REM y bandas publicadas: si algo falla, el tablero sigue con la última proyección
       - name: Proyectar la banda cambiaria (BCRA)
         continue-on-error: true
-        run: python bandas.py
+        run: python codigo/bandas.py
 
       - name: Armar tablero
-        run: python tablero.py
+        run: python codigo/tablero.py
 
       - name: Commitear datos privados
         working-directory: privado
@@ -93,7 +88,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data docs
+          git add data
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos."
           else
