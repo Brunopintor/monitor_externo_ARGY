@@ -6,7 +6,7 @@
 <title>Radar Externo</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23004c94'/%3E%3Cg fill='none' stroke='%2300d4c6' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='10'/%3E%3Ccircle cx='16' cy='16' r='5'/%3E%3Cpath d='M16 16 23 9'/%3E%3C/g%3E%3Ccircle cx='21' cy='20' r='2.6' fill='%23f5b31b'/%3E%3C/svg%3E">
 <meta name="author" content="Bruno Pintor">
-<meta name="description" content="Radar Externo: tablero diario de tipos de cambio, brechas, banda cambiaria, reservas internacionales y deuda en moneda extranjera de la Argentina.">
+<meta name="description" content="Radar Externo: tablero diario de tipos de cambio, brechas, banda cambiaria, reservas internacionales, deuda en moneda extranjera y riesgo país de la Argentina.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -101,6 +101,7 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 #resumen, #dolares, #tab-resumen, #tab-dolares { --acento: var(--s1); }
 #reservas, #tab-reservas { --acento: var(--s3); }
 #deuda, #tab-deuda { --acento: var(--s2); }
+#riesgo, #tab-riesgo { --acento: var(--s5); }
 .panel h2::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--acento);
                     margin-right: 9px; vertical-align: 1px; }
 .panel[hidden] { display: none; }
@@ -111,11 +112,9 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .resumen h2 { margin: 0 0 8px; font-size: 16px; }
 .resumen .cab-r { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .resumen .cab-r .fecha { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.resumen table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.resumen th { color: var(--muted); font-size: 12px; font-weight: 400; text-align: right; padding: 0 0 4px; }
-.resumen td { text-align: right; padding: 7px 0; border-top: 1px solid var(--grid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.resumen th { padding: 0 0 4px; }
+.resumen td { padding: 7px 0; white-space: nowrap; }
 .resumen th.izq, .resumen td.izq { text-align: left; white-space: normal; padding-right: 8px; }
-.resumen td b { font-size: 16px; font-weight: 650; }
 .resumen td .fecha { display: inline; color: var(--muted); font-size: 11px; margin-left: 5px; white-space: nowrap; }
 .chip { display: inline-block; font-size: 12px; padding: 2px 7px; margin-left: 8px; border-radius: 7px; }
 .chip.bueno { color: var(--bueno-txt); background: var(--bueno-fondo); }
@@ -147,22 +146,21 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 #tabla-emi td:nth-child(n+2) { white-space: nowrap; }
 #tabla-prov .def { color: var(--malo-txt); font-size: 11px; }
 #provincias h2 { margin-top: 40px; }
-#tabla-comp { margin: 14px 0 12px; font-size: 14px; }
-#tabla-comp th { background: #028183; color: #ffffff; font-size: 13px; font-weight: 600; padding: 9px 12px; border: 0; }
-#tabla-comp th:first-child { border-radius: 8px 0 0 0; }
-#tabla-comp th:last-child { border-radius: 0 8px 0 0; }
+#tabla-comp { margin: 6px 0 12px; }
+#tabla-comp th { padding: 4px 12px; }
 #tabla-comp td { padding: 7px 12px; white-space: nowrap; }
 #tabla-comp td:first-child { padding-left: 26px; white-space: normal; }
-#tabla-comp tr.total td { background: rgba(2,129,131,0.12); font-weight: 700; }
+#tabla-comp tr.total td { background: rgba(2,129,131,0.12); font-weight: 650; }
 #tabla-comp tr.total td:first-child { padding-left: 12px; }
+#tabla-riesgo tr.propio td:first-child { font-weight: 650; }
+.tabla-dolares td { white-space: nowrap; }
+.tabla-dolares .chip { margin-left: 0; }
 #tabla-deuda tr.nuevo-dia td, #tabla-cal-prov tr.nuevo-dia td { border-top: 1px solid var(--axis); }
 #tabla-deuda td:first-child, #tabla-cal-prov td:first-child { white-space: nowrap; }
 .kpis.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; }
 @media (max-width: 960px) { .kpis.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .kpi.bueno { background: var(--bueno-fondo); border-color: var(--bueno-borde); }
 .kpi.malo { background: var(--malo-fondo); border-color: var(--malo-borde); }
-.var-bueno { color: var(--bueno-txt) !important; }
-.var-malo { color: var(--malo-txt) !important; }
 /* Lo más urgente de la pestaña Deuda, en color pleno */
 .kpi.destacado { background: linear-gradient(135deg, #c2500f, #b4303f); border-color: transparent; }
 .kpi.destacado .etq, .kpi.destacado .etq .fecha, .kpi.destacado .ayuda, .kpi.destacado .val { color: #ffffff; }
@@ -182,6 +180,7 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .controles button[aria-pressed="true"] { color: #ffffff; background: var(--acento-boton); font-weight: 600; }
 #reservas { --acento-boton: #028183; }
 #deuda { --acento-boton: #c2500f; }
+#riesgo { --acento-boton: #b4303f; }
 #dolares { --acento-boton: #006ecf; }
 .controles input[type="checkbox"] { accent-color: var(--s1); }
 .controles label { font-size: 12.5px; color: var(--ink-2); margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
@@ -189,14 +188,16 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .grafico.bajo { height: 360px; }
 #g-mes { height: 400px; }
 
-.con-tabla { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.con-tabla { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
 .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .dos .tarjeta + .tarjeta { margin-top: 0; }
 
-table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-th { color: var(--muted); font-weight: 500; font-size: 12px; text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--grid); }
+/* Todas las tablas comparten formato: encabezado gris, dato principal en <b> y variaciones en .chip */
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th { color: var(--muted); font-weight: 400; font-size: 12px; text-align: right; padding: 4px; }
 th:first-child, td:first-child { text-align: left; }
-td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--grid); }
+td { padding: 7px 4px; text-align: right; border-top: 1px solid var(--grid); }
+td b { font-size: 16px; font-weight: 650; }
 tbody tr:hover td { background: var(--wash); }
 td .fecha { display: block; color: var(--muted); font-size: 11px; }
 .punto { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
@@ -225,7 +226,7 @@ footer a { color: var(--ink-2); }
   .actualizado { text-align: left; }
   .descargas { justify-content: flex-start; }
   .pestanas { margin-left: 0; gap: 0; }
-  .pestanas button { padding: 9px 11px 11px; }
+  .pestanas button { padding: 9px 6px 11px; font-size: 13.5px; }
   .franja .radar { right: 0; width: 100%; opacity: .5; }
   .franja .radar > circle { display: none; }
   #tabla-prov th:nth-child(3), #tabla-prov td:nth-child(3), #tabla-prov th:nth-child(n+5), #tabla-prov td:nth-child(n+5),
@@ -234,14 +235,16 @@ footer a { color: var(--ink-2); }
   #tabla-deuda th:nth-child(3), #tabla-deuda td:nth-child(3), #tabla-deuda th:nth-child(4), #tabla-deuda td:nth-child(4) { display: none; }
   .kpi .val { font-size: 22px; }
   #tabla-cal-prov .anio { display: none; }
-  .resumen table { font-size: 13.5px; }
-  .resumen td b { font-size: 15px; }
+  table { font-size: 13.5px; }
+  td b { font-size: 15px; }
   .resumen td .fecha { display: block; margin-left: 0; }
   .chip { font-size: 11.5px; padding: 2px 5px; margin-left: 5px; }
+  .tabla-dolares td:first-child { white-space: normal; }
+  .tabla-dolares th, .tabla-dolares td { padding-left: 2px; padding-right: 2px; }
   .grafico { height: 340px; }
   .grafico.bajo { height: 320px; }
   #tabla-comp { font-size: 12.5px; }
-  #tabla-comp th { font-size: 12px; }
+  #tabla-comp td b { font-size: 14px; }
   #tabla-comp th, #tabla-comp td, #tabla-comp tr.total td:first-child { padding-left: 5px; padding-right: 5px; }
   #tabla-comp td:first-child { padding-left: 11px; }
 }
@@ -263,7 +266,7 @@ footer a { color: var(--ink-2); }
   <header>
     <div>
       <h1>Radar Externo</h1>
-      <p class="bajada">Dólares, brechas, banda cambiaria, reservas internacionales y deuda en moneda extranjera</p>
+      <p class="bajada">Dólar, brechas, banda cambiaria, reservas internacionales, deuda en moneda extranjera y riesgo país</p>
     </div>
     <div class="actualizado"><div id="actualizado"></div><div>Por <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener" >Bruno Pintor</a></div>
       <div class="descargas no-pdf">
@@ -274,9 +277,10 @@ footer a { color: var(--ink-2); }
 
   <nav class="pestanas no-pdf" role="tablist" aria-label="Secciones">
     <button role="tab" id="tab-resumen" aria-controls="resumen" aria-selected="true">Resumen</button>
-    <button role="tab" id="tab-dolares" aria-controls="dolares" aria-selected="false">Dólares</button>
+    <button role="tab" id="tab-dolares" aria-controls="dolares" aria-selected="false">Dólar</button>
     <button role="tab" id="tab-reservas" aria-controls="reservas" aria-selected="false">Reservas</button>
     <button role="tab" id="tab-deuda" aria-controls="deuda" aria-selected="false">Deuda</button>
+    <button role="tab" id="tab-riesgo" aria-controls="riesgo" aria-selected="false">Riesgo País</button>
   </nav>
   </div>
 
@@ -312,6 +316,15 @@ footer a { color: var(--ink-2); }
     </div>
     <div class="grafico bajo" id="g-brechas" role="img" aria-label="Brechas cambiarias del MEP, CCL y blue"></div>
     <p class="nota-graf">Brecha: diferencia porcentual entre cada dólar y el oficial mayorista (A3500).</p>
+  </div>
+
+  <div class="tarjeta">
+    <div class="cab">
+      <h3>Tipo de cambio real <span class="nota">· índices, 17/12/2015 = 100</span></h3>
+      <div class="controles" data-grafico="tcr"></div>
+    </div>
+    <div class="grafico bajo" id="g-tcr" role="img" aria-label="Tipo de cambio real multilateral y bilateral con Estados Unidos"></div>
+    <p class="nota-graf">Una suba del índice indica una depreciación real del peso: contra las monedas de los principales socios comerciales (multilateral) o contra el dólar (bilateral).</p>
   </div>
   </section>
 
@@ -406,12 +419,37 @@ footer a { color: var(--ink-2); }
   </div>
   </section>
 
+  <section class="panel" id="riesgo" role="tabpanel" aria-labelledby="tab-riesgo" hidden>
+  <h2>Riesgo país</h2>
+  <div class="tarjeta">
+    <div class="cab">
+      <h3 id="t-riesgo">Argentina</h3>
+      <div class="controles" data-grafico="riesgo"></div>
+    </div>
+    <div class="grafico" id="g-riesgo" role="img" aria-label="Riesgo país de la Argentina"></div>
+    <p class="nota-graf" id="nota-riesgo"></p>
+  </div>
+  <div class="tarjeta">
+    <div class="con-tabla">
+      <div>
+        <div class="cab">
+          <h3 id="t-region">Comparación con la región</h3>
+          <div class="controles" data-grafico="region"></div>
+        </div>
+        <div class="grafico" id="g-region" role="img" aria-label="Riesgo país de la Argentina y de la región"></div>
+      </div>
+      <div class="tabla-dolares"><table id="tabla-riesgo"><thead></thead><tbody></tbody></table></div>
+    </div>
+    <p class="nota-graf" id="nota-region"></p>
+  </div>
+  </section>
+
   <footer>
     <p class="firma"><span>Elaborado por <strong>Bruno Pintor</strong></span>
       <a href="https://x.com/PintorBruno" target="_blank" rel="noopener">X / Twitter</a>
       <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://github.com/Brunopintor/monitor_externo_ARGY" target="_blank" rel="noopener">Código en GitHub</a></p>
-    <p>Fuentes: BCRA, INDEC, Secretaría de Finanzas, Subsecretaría de Coordinación Fiscal Provincial, ArgentinaDatos, Yahoo Finance y Reserva Federal de EE.UU.</p>
+    <p>Fuentes: BCRA, INDEC, Secretaría de Finanzas, Subsecretaría de Coordinación Fiscal Provincial, ArgentinaDatos, Banco Central de Reserva del Perú, Yahoo Finance y Reserva Federal de EE.UU.</p>
   </footer>
 </div>
 
@@ -446,6 +484,8 @@ const COLOR = {
   a3500: "s1", mep_venta: "s2", ccl_venta: "s3", blue_venta: "s4",
   oficial_minorista: "s5", tarjeta_venta: "s6", cripto_venta: "s7",
   brecha_mep: "s2", brecha_ccl: "s3", brecha_blue: "s4",
+  tcr_multilateral: "s1", tcr_eeuu: "s2",
+  argentina: "s5", argentina_ad: "s5", america_latina: "s1", brasil: "s3", mexico: "s2", peru: "s4", ecuador: "s7",
   reservas_brutas: "s1", netas_fmi: "s2", netas_ex_bopreal: "s3", netas_ex_bopreal_tesoro: "s4",
 };
 let T = {};
@@ -482,6 +522,12 @@ function calidad(x, sentido) {
   if (x == null || x === 0 || !sentido || sentido === "neutro") return "";
   return (x > 0) === (sentido === "sube_bueno") ? "bueno" : "malo";
 }
+// Etiqueta de color con la variación; k: { tipo, sentido }
+function chip(k, x, dec = 1) {
+  if (x == null) return "–";
+  x = k.tipo === "mm" ? Math.round(x) : visible(x);
+  return `<span class="chip ${calidad(x, k.sentido)}">${(x > 0 ? "▲ " : x < 0 ? "▼ " : "") + FMT_KPI[k.tipo].var(x, dec)}</span>`;
+}
 // Resumen: cuatro bloques de filas. El detalle está en cada pestaña.
 const AMBITO = { nacional: "Nacional", provincial: "Provincial", privado: "Privado" };
 function resumen() {
@@ -489,11 +535,6 @@ function resumen() {
   const ver = (id, texto) => id in PANELES ? `<button type="button" class="ver no-pdf" data-ir="${id}">${texto}</button>` : "";
   const bloque = (titulo, acento, fecha, cuerpo, nota, boton) => `<div class="tarjeta" style="--acento:var(${acento})">
     <div class="cab-r"><h2>${titulo}</h2>${fecha ? `<span class="fecha">al ${fCorta(fecha)}</span>` : ""}</div>${cuerpo}${notaFmt(nota)}${boton}</div>`;
-  const chip = (k, x, dec) => {
-    if (x == null) return "–";
-    x = k.tipo === "mm" ? Math.round(x) : visible(x);
-    return `<span class="chip ${calidad(x, k.sentido)}">${(x > 0 ? "▲ " : x < 0 ? "▼ " : "") + FMT_KPI[k.tipo].var(x, dec)}</span>`;
-  };
   const armar = (g, acento, nota, boton) => {
     const una = new Set(g.items.map((k) => k.fecha)).size === 1;   // si las fechas difieren, va en cada fila
     const filas = g.items.map((k) => `<tr><td class="izq"><span title="${k.ayuda || ""}">${k.etiqueta}</span>${una ? "" : `<span class="fecha">al ${fCorta(k.fecha)}</span>`}</td>
@@ -534,22 +575,21 @@ function tablaDolares() {
   for (const f of D.tabla_dolares) {
     const tr = document.createElement("tr");
     tr.innerHTML = `<td><span class="punto" style="background:${color(f.id)}"></span>${f.etiqueta}</td>
-      <td>${nf(1).format(f.valor)}<span class="fecha">${fCorta(f.fecha)}</span></td>
-      <td class="var-${calidad(visible(f.var_dia), f.sentido)}">${f.var_dia != null ? F.pctS(f.var_dia, 1) : "–"}</td>
-      <td class="var-${calidad(visible(f.var_mes), f.sentido)}">${f.var_mes != null ? F.pctS(f.var_mes, 1) : "–"}</td>`;
+      <td><b>${nf(1).format(f.valor)}</b><span class="fecha">${fCorta(f.fecha)}</span></td>
+      <td>${chip({ tipo: "ars", sentido: f.sentido }, f.var_dia)}</td><td>${chip({ tipo: "ars", sentido: f.sentido }, f.var_mes)}</td>`;
     tb.appendChild(tr);
   }
 }
 
 // ---------- Helpers de ECharts ----------
 const graficos = {};
-// Cada serie viene sin los vacíos de las puntas: "i" es la posición de su primer dato en D.fechas
-function pares(id) {
-  const { i, v } = D.series[id], out = [];
-  for (let k = 0; k < v.length; k++) if (v[k] != null) out.push([D.fechas[i + k], v[k]]);
+// Cada serie viene sin los vacíos de las puntas: "i" es la posición de su primer dato en las fechas
+function pares(id, de = D) {
+  const { i, v } = de.series[id], out = [];
+  for (let k = 0; k < v.length; k++) if (v[k] != null) out.push([de.fechas[i + k], v[k]]);
   return out;
 }
-const ultima = (ids) => ids.map((id) => D.fechas[D.series[id].i + D.series[id].v.length - 1]).sort().pop();
+const ultima = (ids, de = D) => ids.map((id) => de.fechas[de.series[id].i + de.series[id].v.length - 1]).sort().pop();
 // Renglón de un tooltip: nombre a la izquierda, valor a la derecha
 const renglon = (a, b, estilo = "") => `<div style="display:flex;justify-content:space-between;gap:16px;${estilo}"><span>${a}</span>${b}</div>`;
 function tooltipEje(fmtValor) {
@@ -566,6 +606,7 @@ function tooltipEje(fmtValor) {
       const esEstimado = (p) => String(p.seriesId).endsWith("_est");
       const oficiales = new Set(ps.filter((p) => !esEstimado(p)).map((p) => p.seriesName));
       for (const p of ps) {
+        if (p.value[1] == null) continue;
         if (esEstimado(p) && oficiales.has(p.seriesName)) continue;   // ese día hay dato oficial
         const banda = /^banda(p?)_(inf|sup)$/.exec(p.seriesId);
         if (!banda) html += renglon(p.marker + p.seriesName + (esEstimado(p) ? ` <i style="color:${T.muted}">(estimado)</i>` : ""), `<b>${fmtValor(p.value[1])}</b>`);
@@ -699,6 +740,49 @@ function graficoBrechas() {
   iniciar("brechas", "g-brechas", opt, ultima(ids), "4A");
 }
 
+// ---------- Tipo de cambio real ----------
+function graficoTCR() {
+  const ids = ["tcr_multilateral", "tcr_eeuu"];
+  const opt = base((v) => nf(0).format(v));
+  opt.tooltip = tooltipEje((v) => nf(1).format(v));
+  opt.series = ids.map((id) => linea(id, D.etiquetas[id], pares(id)));
+  opt.series[0].markLine = { silent: true, symbol: "none", label: { show: false },
+                             lineStyle: { color: T.axis, type: "solid", width: 1 }, data: [{ yAxis: 100 }] };
+  iniciar("tcr", "g-tcr", opt, ultima(ids), "Todo");
+}
+
+// ---------- Riesgo país ----------
+function graficoRiesgo() {
+  const R = D.riesgo, bcrp = pares("argentina", R), ad = pares("argentina_ad", R), puntos = (v) => nf(0).format(v);
+  const [f, v] = bcrp.concat(ad).sort((a, b) => a[0] < b[0] ? -1 : 1).pop();
+  document.getElementById("t-riesgo").innerHTML = `Argentina: ${puntos(v)} puntos básicos <span class="nota">· al ${fLarga(aFecha(f))}</span>`;
+  const opt = base(puntos);
+  opt.yAxis.scale = false;
+  opt.tooltip = tooltipEje(puntos);
+  // Si el BCRP retoma la serie, la línea se corta en el tramo que completa ArgentinaDatos
+  const datos = ad.length && bcrp.at(-1)[0] > ad[0][0] ? bcrp.concat([[ad[0][0], null]]).sort((a, b) => a[0] < b[0] ? -1 : 1) : bcrp;
+  opt.series = [linea("argentina", "BCRP", datos)];
+  if (ad.length) opt.series.push(linea("argentina_ad", "ArgentinaDatos", ad, { lineStyle: { width: 2, type: [3, 3], color: color("argentina") } }));
+  iniciar("riesgo", "g-riesgo", opt, f, "4A");
+  document.getElementById("nota-riesgo").innerHTML = "EMBIG: diferencial de rendimiento de los bonos soberanos en dólares respecto de los del Tesoro de Estados Unidos."
+    + (ad.length ? `<br><b>Línea punteada:</b> datos de ArgentinaDatos desde el ${fLarga(aFecha(ad[0][0]))}, cuando el Banco Central de Reserva del Perú (BCRP) interrumpió la publicación diaria.` : "");
+}
+function comparacionRegional() {
+  const R = D.riesgo, c = R.comparacion, ids = Object.keys(R.nombres), puntos = (v) => nf(0).format(v), al = fLarga(aFecha(c.fecha));
+  document.getElementById("t-region").innerHTML = `Comparación con la región <span class="nota">· puntos básicos · al ${al}</span>`;
+  const opt = base(puntos);
+  opt.yAxis.scale = false;
+  opt.tooltip = tooltipEje(puntos);
+  opt.legend.selected = Object.fromEntries(ids.map((id) => [R.nombres[id], ["argentina", "america_latina", "brasil"].includes(id)]));
+  opt.series = ids.map((id) => linea(id, R.nombres[id], pares(id, R)));
+  iniciar("region", "g-region", opt, c.fecha, "4A");
+  document.querySelector("#tabla-riesgo thead").innerHTML = `<tr><th>Puntos básicos</th><th>${fCorta(c.fecha)}</th><th>Mes</th><th>En el año</th></tr>`;
+  document.querySelector("#tabla-riesgo tbody").innerHTML = c.filas.map((f) => `<tr class="${f.id === "argentina" ? "propio" : ""}">
+    <td><span class="punto" style="background:${color(f.id)}"></span>${f.nombre}</td><td><b>${puntos(f.valor)}</b></td>
+    ${[f.mes, f.anio].map((x) => `<td>${chip({ tipo: "mm", sentido: "sube_malo" }, x)}</td>`).join("")}</tr>`).join("");
+  document.getElementById("nota-region").textContent = `Todos los países al ${al}, último dato diario publicado por el Banco Central de Reserva del Perú.`;
+}
+
 // ---------- Gráfico 3: reservas brutas y netas ----------
 // Tramo estimado (punteado) desde el último dato oficial: mismo nombre que la serie oficial,
 // así la leyenda prende y apaga las dos juntas.
@@ -794,7 +878,7 @@ function tablaComposicion() {
   document.querySelector("#tabla-comp thead").innerHTML =
     `<tr><th>Millones de USD</th>${c.columnas.map((x) => `<th>${x}</th>`).join("")}</tr>`;
   document.querySelector("#tabla-comp tbody").innerHTML = c.filas.map((f) =>
-    `<tr class="${f.total ? "total" : ""}"><td>${f.etiqueta}</td>${f.valores.map((v) => `<td>${Math.abs(v) < 0.5 ? "–" : nf(0).format(v)}</td>`).join("")}</tr>`).join("");
+    `<tr class="${f.total ? "total" : ""}"><td>${f.etiqueta}</td>${f.valores.map((v) => { const n = Math.abs(v) < 0.5 ? "–" : nf(0).format(v); return `<td>${f.total ? `<b>${n}</b>` : n}</td>`; }).join("")}</tr>`).join("");
 }
 
 // ---------- Deuda ----------
@@ -929,7 +1013,7 @@ function deudaProvincial() {
   document.getElementById("nota-tabla-prov").textContent =
     `Deuda total al ${fLarga(aFecha(p.f_stock))} y servicios de deuda en todas las monedas, convertidos a dólares al tipo de cambio mayorista (A3500). Los bonos internacionales incluyen emisiones posteriores a esa fecha${mayores.length ? `, por lo que en ${mayores.join(" y ")} superan la deuda total` : ""}.`;
   document.querySelector("#tabla-emi tbody").innerHTML = p.emisiones.map((e) => `<tr>
-    <td>${e.bono}<span class="fecha">${e.amortizacion}</span></td><td>${e.emision.replace("-", " ")}</td><td>${mm(e.monto)}</td>
+    <td>${e.bono}<span class="fecha">${e.amortizacion}</span></td><td>${e.emision.replace("-", " ")}</td><td><b>${mm(e.monto)}</b></td>
     <td>${nf(1).format(e.cupon)} %</td><td>${nf(1).format(e.tir)} %</td><td>${e.vencimiento.replace("-", " ")}</td></tr>`).join("");
 }
 
@@ -954,11 +1038,13 @@ function calendarioProvincial() {
 // Los gráficos se dibujan al abrir su pestaña: ECharts no puede medir un contenedor oculto.
 const PANELES = {
   resumen: () => resumen(),
-  dolares: () => { tablaDolares(); graficoTC(); graficoBrechas(); },
+  dolares: () => { tablaDolares(); graficoTC(); graficoBrechas(); graficoTCR(); },
   reservas: () => { graficoBrutas(); graficoNetas(); graficoMes(); tablaComposicion(); },
   deuda: () => { kpisDeuda(); graficoDeudaAcreedor(); tablaDeuda(); graficoDeudaHist(); if (D.provincias) deudaProvincial(); },
+  riesgo: () => { graficoRiesgo(); comparacionRegional(); },
 };
 if (D && !D.deuda) { delete PANELES.deuda; document.getElementById("tab-deuda").remove(); document.getElementById("deuda").remove(); }
+if (D && !D.riesgo) { delete PANELES.riesgo; document.getElementById("tab-riesgo").remove(); document.getElementById("riesgo").remove(); }
 if (D && !D.provincias) document.getElementById("provincias")?.remove();
 let activa = null;
 function mostrar(id, empujarHistorial = true) {

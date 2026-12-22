@@ -33,6 +33,8 @@ HOJA_DOLARES = [
     ("brecha_ccl", "Brecha CCL", "% sobre el A3500", "Cálculo propio", PCT),
     ("brecha_blue", "Brecha blue", "% sobre el A3500", "Cálculo propio", PCT),
     ("posicion_en_banda", "Posición en la banda", "0 % = piso, 100 % = techo", "Cálculo propio", PCT),
+    ("tcr_multilateral", "Tipo de cambio real multilateral", "17/12/2015 = 100", "BCRA", IDX),
+    ("tcr_eeuu", "Tipo de cambio real bilateral con EE.UU.", "17/12/2015 = 100", "BCRA", IDX),
     ("dxy", "DXY (dólar global)", "Índice", "Yahoo Finance (ICE)", IDX),
     ("brl_por_usd", "Real por dólar", "BRL por USD", "BCRA", BRL),
     ("cny_por_usd", "Dólar-yuan", "CNY por USD", "BCRA", "0.0000"),

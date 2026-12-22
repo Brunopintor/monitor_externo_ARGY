@@ -63,6 +63,11 @@ jobs:
         continue-on-error: true
         run: python codigo/deuda_provincial.py
 
+      # Si alguna fuente falla, queda su último dato guardado
+      - name: Actualizar riesgo país (BCRP y ArgentinaDatos)
+        continue-on-error: true
+        run: python codigo/riesgo_pais.py
+
       # IPC, REM y bandas publicadas: si algo falla, el tablero sigue con la última proyección
       - name: Proyectar la banda cambiaria (BCRA)
         continue-on-error: true

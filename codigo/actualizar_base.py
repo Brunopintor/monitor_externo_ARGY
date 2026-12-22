@@ -12,6 +12,7 @@ import reservas_netas
 from comun import DATA, PASIVOS_AUTO_CSV, RESERVAS_NETAS_CSV
 
 DESDE = "2003-01-01"
+BASE_CSV = DATA / "base_diaria.csv"
 MONETARIAS = {
     "a3500": 5, "oficial_minorista": 4, "banda_inferior": 1187, "banda_superior": 1188,
     "reservas_brutas": 1, "encajes_usd": 1243, "dep_tesoro_me_ars": 1266,
@@ -35,13 +36,14 @@ SOLO_CALCULO = ["encajes_usd", "dep_tesoro_me_ars", "usd_por_brl"]      # insumo
 
 
 def _opcional(nombre: str, columnas: list[str], bajar) -> pd.DataFrame:
-    """Una fuente no crítica: si falla, avisa y deja las columnas vacías."""
+    """Una fuente no crítica: si falla, avisa y sigue con lo último guardado."""
     try:
         d = pd.DataFrame(bajar())
         return d.set_axis(columnas, axis=1)
     except Exception as e:  # noqa: BLE001
         print(f"AVISO: no se pudo bajar {nombre}: {e}")
-        return pd.DataFrame(columns=columnas, index=pd.DatetimeIndex([]), dtype=float)
+        previa = pd.read_csv(BASE_CSV, index_col=0, parse_dates=True) if BASE_CSV.exists() else pd.DataFrame(index=pd.DatetimeIndex([]))
+        return previa.reindex(columns=columnas).astype(float)
 
 
 def descargar() -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -52,6 +54,8 @@ def descargar() -> tuple[pd.DataFrame, pd.DataFrame]:
         par = {c: ex.submit(mercado.paralelo, c) for c in PARALELOS}
         otras = [ex.submit(_opcional, "el minorista de referencia", ["minorista_compra", "minorista_venta"],
                            bcra_api.minorista_referencia)]
+        otras += [ex.submit(_opcional, "el tipo de cambio real", ["tcr_multilateral", "tcr_eeuu"],
+                            lambda: mercado.tipo_cambio_real(DESDE))]
         otras += [ex.submit(_opcional, k, [k], lambda f=f: f(DESDE)) for k, f in INDICES.items()]
         renombrar = lambda tareas, nombres: [t.result()[list(nombres[k])].rename(columns=nombres[k]) for k, t in tareas.items()]
         bcra = pd.concat([mon.result(), *renombrar(cam, MONEDAS)], axis=1, sort=True)
@@ -84,5 +88,5 @@ if __name__ == "__main__":
     base = construir(bcra, resto)
     netas = reservas_netas.calcular(bcra, pasivos_auto.actualizar(PASIVOS_AUTO_CSV))
     netas.to_csv(RESERVAS_NETAS_CSV, float_format="%.2f")
-    base.join(netas[NETAS]).round(6).to_csv(DATA / "base_diaria.csv", lineterminator="\n")
+    base.join(netas[NETAS]).round(6).to_csv(BASE_CSV, lineterminator="\n")
     print(f"OK: {len(base)} días, hasta el {base.index[-1]:%d/%m/%Y}")

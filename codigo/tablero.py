@@ -14,6 +14,7 @@ import descarga_excel
 import deuda_nacional
 import deuda_provincial
 import estimacion_rin
+import riesgo_pais
 from bcra_api import hoy_ar
 from comun import COMPRAS_CSV, DATA, DOCS, RAIZ, RESERVAS_NETAS_CSV
 
@@ -32,6 +33,7 @@ DOLARES = {
     "cripto_venta": "Cripto",
 }
 BRECHAS = {"brecha_mep": "MEP", "brecha_ccl": "CCL", "brecha_blue": "Blue"}
+TCR = {"tcr_multilateral": "Multilateral", "tcr_eeuu": "Bilateral con EE.UU."}
 NETAS = {
     "netas_fmi": "RIN 1",
     "netas_ex_bopreal": "RIN 2",
@@ -91,7 +93,7 @@ def leer() -> tuple[pd.DataFrame, pd.DataFrame]:
 def _num(x, dec: int = 4):
     if x is None or (isinstance(x, float) and math.isnan(x)) or pd.isna(x):
         return None
-    return round(float(x), dec) + 0.0   # + 0.0 evita "-0.0"
+    return round(float(x), dec) + 0.0 if dec else round(float(x))   # + 0.0 evita "-0.0"
 
 
 def compacta(s: pd.Series, dec: int) -> dict:
@@ -219,19 +221,29 @@ def composicion_netas(rn: pd.DataFrame) -> dict:
     return {"columnas": [*map(str, anios), f"{ult:%d/%m/%y}"], "filas": filas}
 
 
+def riesgo() -> dict | None:
+    """Pestaña Riesgo País: series con sus propias fechas (no son las de la base) y comparación regional."""
+    d = riesgo_pais.leer()
+    if d is None:
+        return None
+    return {"fechas": [f"{f:%Y-%m-%d}" for f in d.index], "series": {c: compacta(d[c], 0) for c in d},
+            "nombres": {c: n for c, (_, n) in riesgo_pais.PAISES.items()}, "comparacion": riesgo_pais.comparar(d)}
+
+
 def armar_datos(base: pd.DataFrame, rn: pd.DataFrame) -> dict:
     hoy = pd.Timestamp(hoy_ar())
     estimado = estimacion_rin.estimar(base, estimacion_rin.leer_compras(COMPRAS_CSV), hasta=hoy)
-    decimales = {**dict.fromkeys([*DOLARES, "banda_inferior", "banda_superior"], 2), **dict.fromkeys(BRECHAS, 4),
+    decimales = {**dict.fromkeys([*DOLARES, "banda_inferior", "banda_superior"], 2), **dict.fromkeys(BRECHAS, 4), **dict.fromkeys(TCR, 1),
                  **dict.fromkeys(["reservas_brutas", *NETAS], 1)}
     return {
         "generado": datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%dT%H:%M"),
-        "etiquetas": {**DOLARES, **BRECHAS, **NETAS, "reservas_brutas": "Reservas Brutas"},
+        "etiquetas": {**DOLARES, **BRECHAS, **TCR, **NETAS, "reservas_brutas": "Reservas Brutas"},
         "kpis": kpis(base, estimado),
         "estimado": estimado,
         "deuda": deuda_nacional.para_tablero(hoy),
         "provincias": deuda_provincial.para_tablero(hoy, base["a3500"]),
         "factores_rin": factores_rin(hoy),
+        "riesgo": riesgo(),
         "tabla_dolares": tabla_dolares(base),
         "fechas": [f"{f:%Y-%m-%d}" for f in base.index],
         "series": {c: compacta(base[c], d) for c, d in decimales.items()},

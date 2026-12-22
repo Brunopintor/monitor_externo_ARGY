@@ -2,13 +2,14 @@
 
 **Tablero: https://brunopintor.github.io/monitor_externo_ARGY/**
 
-Radar Externo reúne en un solo lugar los datos que permiten seguir la situación externa de la Argentina: cuánto vale el dólar, cuántas reservas tiene el Banco Central y qué deuda en moneda extranjera está por vencer. Se actualiza solo todos los días hábiles, con información pública.
+Radar Externo reúne en un solo lugar los datos que permiten seguir la situación externa de la Argentina: cuánto vale el dólar, cuántas reservas tiene el Banco Central, qué deuda en moneda extranjera está por vencer y cómo evoluciona el riesgo país. Se actualiza solo todos los días hábiles, con información pública.
 
 ## Qué muestra
 
-- **Dólares:** oficial, MEP, CCL, blue, minorista, tarjeta y cripto; brechas; banda cambiaria, con su proyección hasta fin de 2027.
+- **Dólar:** oficial, MEP, CCL, blue, minorista, tarjeta y cripto; brechas; tipo de cambio real; banda cambiaria, con su proyección hasta fin de 2027.
 - **Reservas:** brutas y netas del Banco Central, y qué las movió en el último mes.
 - **Deuda:** próximos vencimientos en moneda extranjera de la Nación y de las provincias.
+- **Riesgo país:** EMBIG de la Argentina y comparación con la región.
 - **Contexto internacional:** dólar global (DXY), real brasileño y monedas emergentes.
 
 Los datos de dólares y reservas se pueden descargar en Excel, y el resumen, en PDF.
@@ -17,9 +18,10 @@ Los datos de dólares y reservas se pueden descargar en Excel, y el resumen, en 
 
 | Tema | Fuente |
 |---|---|
-| Dólar oficial, banda cambiaria, reservas, real, yuan, DEG y oro | Banco Central de la República Argentina (BCRA) |
+| Dólar oficial, tipo de cambio real, banda cambiaria, reservas, real, yuan, DEG y oro | Banco Central de la República Argentina (BCRA) |
 | Inflación para proyectar la banda | INDEC y Relevamiento de Expectativas de Mercado (BCRA) |
 | MEP, CCL, blue, tarjeta y cripto | ArgentinaDatos |
+| Riesgo país (EMBIG) | Banco Central de Reserva del Perú; ArgentinaDatos completa el dato argentino |
 | Dólar global (DXY) | Yahoo Finance |
 | Monedas emergentes | Reserva Federal de Estados Unidos |
 | Deuda nacional | Secretaría de Finanzas |

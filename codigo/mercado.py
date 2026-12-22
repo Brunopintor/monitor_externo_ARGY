@@ -1,4 +1,5 @@
-"""Dólares financieros y paralelos (ArgentinaDatos), DXY (Yahoo Finance) y monedas emergentes (Reserva Federal)."""
+"""Dólares financieros y paralelos (ArgentinaDatos), DXY (Yahoo Finance) monedas emergentes (Reserva Federal)
+y tipo de cambio real (planilla del BCRA)."""
 from __future__ import annotations
 
 import io
@@ -6,11 +7,12 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from comun import pedir
+from comun import enlaces, pedir
 
 PARALELOS = "https://api.argentinadatos.com/v1/cotizaciones/dolares"
 YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart"
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv"
+TCR = "https://www.bcra.gob.ar/PublicacionesEstadisticas/Indices_tipo_cambio_multilateral.asp"
 
 
 def paralelo(casa: str) -> pd.DataFrame:
@@ -34,3 +36,12 @@ def usd_emergentes(desde: str) -> pd.Series:
     """Índice del dólar contra monedas de economías emergentes; se publica una vez por semana."""
     t = pd.read_csv(io.StringIO(pedir(FRED, {"id": "DTWEXEMEGS", "cosd": desde}, navegador=False).text), na_values=".")
     return pd.Series(t.iloc[:, 1].astype(float).values, index=pd.to_datetime(t.iloc[:, 0])).dropna()
+
+
+def tipo_cambio_real(desde: str) -> pd.DataFrame:
+    """Índices de tipo de cambio real multilateral y bilateral con Estados Unidos (17/12/2015 = 100)."""
+    planilla = enlaces(TCR, r"(?i)itcrm[^/]*\.xlsx?$")[0]      # el nombre del archivo ya cambió una vez: se busca en la página
+    d = pd.read_excel(io.BytesIO(pedir(planilla).content), header=1)
+    d.columns = [" ".join(str(c).split()) for c in d.columns]
+    d.index = pd.to_datetime(d["Período"], errors="coerce")      # las notas del pie quedan sin fecha
+    return d.loc[d.index.notna(), ["ITCRM", "ITCRB Estados Unidos"]].astype(float).loc[desde:]
