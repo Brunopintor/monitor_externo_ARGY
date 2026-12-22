@@ -31,6 +31,8 @@
   --s5: #e87ba4; --s6: #008300; --s7: #6250d6;
   --sube: #1baf7a; --baja: #e34948;
   --banda: rgba(82,81,78,0.10);
+  --franja: #14365f; --franja-ink: #ffffff; --franja-ink-2: rgba(255,255,255,0.76); --franja-borde: rgba(255,255,255,0.28);
+  --sombra: 0 1px 2px rgba(20,54,95,0.05), 0 3px 10px rgba(20,54,95,0.05);
   --bueno-fondo: #eef8ee; --bueno-borde: rgba(12,163,12,0.40); --bueno-txt: #006300;
   --malo-fondo: #fcefef; --malo-borde: rgba(208,59,59,0.40); --malo-txt: #b02a2a;
   --font: "Aptos", "Inter", "Segoe UI", system-ui, sans-serif;
@@ -43,7 +45,7 @@
     --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
     --s5: #d55181; --s6: #0ca30c; --s7: #9085e9;
     --sube: #199e70; --baja: #e66767; --banda: rgba(195,194,183,0.10);
-    --bueno-fondo: rgba(12,163,12,0.12); --bueno-borde: rgba(12,163,12,0.45); --bueno-txt: #3fbf3f;
+    --franja: #12263f; --sombra: none; --bueno-fondo: rgba(12,163,12,0.12); --bueno-borde: rgba(12,163,12,0.45); --bueno-txt: #3fbf3f;
     --malo-fondo: rgba(208,59,59,0.14); --malo-borde: rgba(230,103,103,0.50); --malo-txt: #e66767;
   }
 }
@@ -54,7 +56,7 @@
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
   --s5: #d55181; --s6: #0ca30c; --s7: #9085e9;
   --sube: #199e70; --baja: #e66767; --banda: rgba(195,194,183,0.10);
-  --bueno-fondo: rgba(12,163,12,0.12); --bueno-borde: rgba(12,163,12,0.45); --bueno-txt: #3fbf3f;
+  --franja: #12263f; --sombra: none; --bueno-fondo: rgba(12,163,12,0.12); --bueno-borde: rgba(12,163,12,0.45); --bueno-txt: #3fbf3f;
   --malo-fondo: rgba(208,59,59,0.14); --malo-borde: rgba(230,103,103,0.50); --malo-txt: #e66767;
 }
 * { box-sizing: border-box; }
@@ -62,32 +64,41 @@ html, body { margin: 0; }
 body {
   background: var(--page); color: var(--ink);
   font-family: var(--font); font-size: 15px; line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
-.contenedor { max-width: 1240px; margin: 0 auto; padding: 28px 24px 48px; }
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 24px; margin-bottom: 20px; }
-h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
-.bajada { color: var(--ink-2); margin: 4px 0 0; }
-.actualizado { color: var(--muted); font-size: 13px; text-align: right; }
+.contenedor { max-width: 1240px; margin: 0 auto; padding: 0 24px 48px; }
+/* Franja del encabezado: el color llega a los bordes de la pantalla */
+.franja { background: var(--franja); color: var(--franja-ink); padding-top: 26px; margin-bottom: 24px;
+          box-shadow: 0 0 0 100vmax var(--franja); clip-path: inset(0 -100vmax); }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 24px; margin-bottom: 16px; }
+h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.1; margin: 0; }
+.bajada { color: var(--franja-ink-2); margin: 6px 0 0; }
+.actualizado a { color: var(--franja-ink); }
+.actualizado { color: var(--franja-ink-2); font-size: 13px; text-align: right; }
 .descargas { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
 .descargas a, .descargas button {
-  font: inherit; font-size: 12.5px; color: var(--ink); background: var(--surface); text-decoration: none;
-  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+  font: inherit; font-size: 12.5px; color: var(--franja-ink); background: transparent; text-decoration: none;
+  border: 1px solid var(--franja-borde); border-radius: 7px; padding: 5px 11px; cursor: pointer;
 }
-.descargas a:hover, .descargas button:hover { background: var(--wash); }
+.descargas a:hover, .descargas button:hover { background: rgba(255,255,255,0.12); }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.franja :focus-visible { outline-color: var(--franja-ink); outline-offset: -3px; }
 .descargas button:disabled { cursor: progress; opacity: .7; }
 /* Para el PDF: ancho fijo de escritorio, sin pestañas ni botones */
-body.modo-pdf .contenedor { width: 1240px; max-width: none; }
-h2 { font-size: 18px; font-weight: 600; margin: 36px 0 12px; }
+body.modo-pdf .contenedor { width: 1240px; max-width: none; padding-top: 24px; }
+body.modo-pdf .franja { box-shadow: none; clip-path: none; border-radius: 12px; padding: 22px 24px 6px; }
+body.modo-pdf .kpi, body.modo-pdf .tarjeta { box-shadow: none; }
+h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0 12px; }
+.panel > h2:first-child { margin-top: 0; }
 
 /* Pestañas */
-.pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--grid); margin-bottom: 8px; overflow-x: auto; }
+.pestanas { display: flex; gap: 4px; margin-left: -14px; overflow-x: auto; scrollbar-width: none; }
 .pestanas button {
-  font: inherit; font-size: 15px; color: var(--ink-2); background: transparent; border: 0;
-  border-bottom: 2px solid transparent; padding: 10px 14px; margin-bottom: -1px; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 15px; color: var(--franja-ink-2); background: transparent; border: 0;
+  border-bottom: 3px solid transparent; padding: 11px 14px 10px; cursor: pointer; white-space: nowrap;
 }
-.pestanas button:hover { color: var(--ink); }
-.pestanas button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+.pestanas button:hover { color: var(--franja-ink); }
+.pestanas button[aria-selected="true"] { color: var(--franja-ink); font-weight: 600; border-bottom-color: var(--franja-ink); }
 .panel[hidden] { display: none; }
 
 /* KPIs */
@@ -95,6 +106,7 @@ h2 { font-size: 18px; font-weight: 600; margin: 36px 0 12px; }
 .grupo { grid-column: span var(--cols, 6); min-width: 0; }
 .grupo .kpis { grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); }
 .grupo h2 { margin-top: 24px; }
+.grupo:first-child h2 { margin-top: 0; }
 .kpis { display: grid; gap: 12px; }
 @media (max-width: 1180px) {
   .grupo { grid-column: 1 / -1; }
@@ -103,13 +115,15 @@ h2 { font-size: 18px; font-weight: 600; margin: 36px 0 12px; }
 .notas-grupo { color: var(--muted); font-size: 12px; margin: 8px 0 0; padding: 0; list-style: none; }
 .notas-grupo li { margin: 2px 0; }
 .kpi .ast { color: var(--muted); cursor: help; margin-left: 1px; }
-.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 12px; box-shadow: var(--sombra); }
 .kpi .etq { color: var(--ink-2); font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
-.kpi .etq .fecha { color: var(--muted); font-size: 12px; }
-.kpi .val { font-size: 26px; font-weight: 600; margin-top: 2px; letter-spacing: -0.01em; }
+.kpi .etq .fecha { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.kpis.cuatro .etq .fecha { white-space: normal; text-align: right; }
+.kpi .val { font-size: 28px; font-weight: 650; line-height: 1.2; margin-top: 4px; letter-spacing: -0.02em; }
 .kpi .ayuda { color: var(--muted); font-size: 11.5px; margin-top: -2px; min-height: 0; }
-.kpi .vars { display: flex; gap: 14px; font-size: 12.5px; margin-top: 6px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
-.kpi .vars span b { color: var(--muted); font-weight: 400; margin-right: 3px; }
+.kpi .vars { display: grid; gap: 1px; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.kpi .vars > span { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.kpi .vars span b { color: var(--muted); font-weight: 400; }
 .tabla-scroll { max-height: 460px; overflow: auto; margin-bottom: 8px; }
 .tabla-scroll thead th { position: sticky; top: 0; background: var(--surface); }
 #tabla-deuda th:nth-child(2), #tabla-deuda td:nth-child(2) { text-align: left; }
@@ -126,10 +140,10 @@ h2 { font-size: 18px; font-weight: 600; margin: 36px 0 12px; }
 .kpi svg { display: block; width: 100%; height: 34px; margin-top: 8px; overflow: visible; }
 
 /* Tarjetas de gráficos */
-.tarjeta { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 16px 8px; }
-.tarjeta + .tarjeta { margin-top: 12px; }
+.tarjeta { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px 10px; box-shadow: var(--sombra); }
+.tarjeta + .tarjeta { margin-top: 16px; }
 .cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 4px; }
-.cab h3 { font-size: 15px; font-weight: 600; margin: 0; }
+.cab h3 { font-size: 16px; font-weight: 600; margin: 0; }
 .cab .nota { color: var(--muted); font-size: 12.5px; font-weight: 400; }
 .controles { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .controles button {
@@ -143,13 +157,14 @@ h2 { font-size: 18px; font-weight: 600; margin: 36px 0 12px; }
 .grafico.bajo { height: 360px; }
 
 .con-tabla { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
-.dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .dos .tarjeta + .tarjeta { margin-top: 0; }
 
 table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 th { color: var(--muted); font-weight: 500; font-size: 12px; text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--grid); }
 th:first-child, td:first-child { text-align: left; }
 td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--grid); }
+tbody tr:hover td { background: var(--wash); }
 td .fecha { display: block; color: var(--muted); font-size: 11px; }
 .punto { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .tabla-dolares { padding-top: 34px; }
@@ -170,12 +185,14 @@ footer a { color: var(--ink-2); }
   .tabla-dolares { padding-top: 0; }
 }
 @media (max-width: 560px) {
-  .contenedor { padding: 20px 16px 40px; }
-  h1 { font-size: 22px; }
+  .contenedor { padding: 0 16px 40px; }
+  .franja { padding-top: 20px; }
+  .tarjeta { padding: 14px 14px 8px; }
+  h1 { font-size: 26px; }
   .actualizado { text-align: left; }
   .descargas { justify-content: flex-start; }
-  .pestanas { scrollbar-width: none; }
-  .pestanas button { padding: 10px 9px; }
+  .pestanas { margin-left: -9px; }
+  .pestanas button { padding: 11px 9px 10px; }
   #tabla-deuda th:nth-child(3), #tabla-deuda td:nth-child(3), #tabla-deuda th:nth-child(4), #tabla-deuda td:nth-child(4) { display: none; }
   .kpi .val { font-size: 22px; }
   .grafico { height: 340px; }
@@ -185,12 +202,13 @@ footer a { color: var(--ink-2); }
 </head>
 <body>
 <div class="contenedor">
+  <div class="franja">
   <header>
     <div>
       <h1>Tipo de cambio y reservas</h1>
       <p class="bajada">Dólares, brechas, banda cambiaria, reservas internacionales y deuda en moneda extranjera</p>
     </div>
-    <div class="actualizado"><div id="actualizado"></div><div>Por <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener" style="color:inherit">Bruno Pintor</a></div>
+    <div class="actualizado"><div id="actualizado"></div><div>Por <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener" >Bruno Pintor</a></div>
       <div class="descargas no-pdf">
         <a id="btn-excel" href="#" download>Descargar Excel</a>
         <button type="button" id="btn-pdf">Descargar PDF</button>
@@ -203,6 +221,7 @@ footer a { color: var(--ink-2); }
     <button role="tab" id="tab-reservas" aria-controls="reservas" aria-selected="false">Reservas</button>
     <button role="tab" id="tab-deuda" aria-controls="deuda" aria-selected="false">Deuda</button>
   </nav>
+  </div>
 
   <section class="panel" id="resumen" role="tabpanel" aria-labelledby="tab-resumen">
     <div class="grupos" id="kpis"></div>
@@ -256,7 +275,7 @@ footer a { color: var(--ink-2); }
     <p class="nota-graf" id="nota-reservas"></p>
   </div>
 
-  <div class="dos" style="margin-top:12px">
+  <div class="dos" style="margin-top:16px">
     <div class="tarjeta">
       <div class="cab"><h3 id="t-mes">Cómo se movieron las brutas en el último mes</h3></div>
       <div class="grafico bajo" id="g-mes" role="img" aria-label="Variación mensual de reservas brutas por factor"></div>
