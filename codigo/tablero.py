@@ -200,11 +200,12 @@ def waterfall_mensual(base: pd.DataFrame) -> dict:
 
 
 def composicion_netas(rn: pd.DataFrame) -> dict:
-    """De brutas a netas, al cierre del mes anterior y al último dato. Omite los conceptos en cero en las dos fechas."""
+    """De brutas a netas, al cierre de los dos últimos años y al último dato. Omite los conceptos en cero en todas las fechas."""
     con_dato = rn.dropna(subset=["netas_fmi"])
     ult = con_dato.index[-1]
-    fechas = [con_dato.loc[:ult.replace(day=1) - pd.Timedelta(days=1)].index[-1], ult]
-    filas, acumulado = [], [0.0, 0.0]
+    anios = [ult.year - 2, ult.year - 1]
+    fechas = [con_dato.loc[str(a)].index[-1] for a in anios] + [ult]
+    filas, acumulado = [], []
     for col, etiqueta, signo in BRUTAS_A_NETAS:
         v = [float(rn.at[f, col]) * (signo or 1) for f in fechas]
         if signo:
@@ -215,7 +216,7 @@ def composicion_netas(rn: pd.DataFrame) -> dict:
             raise ValueError(f"La composición no cierra en {etiqueta}: {acumulado} contra {v}")
         if not signo or any(abs(x) >= 0.5 for x in v):
             filas.append({"etiqueta": etiqueta, "total": not signo, "valores": [_num(x, 1) for x in v]})
-    return {"fechas": [f"{f:%Y-%m-%d}" for f in fechas], "filas": filas}
+    return {"columnas": [*map(str, anios), f"{ult:%d/%m/%y}"], "filas": filas}
 
 
 def armar_datos(base: pd.DataFrame, rn: pd.DataFrame) -> dict:
