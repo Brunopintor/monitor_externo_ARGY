@@ -66,7 +66,7 @@ SENTIDO = {
     "a3500": "sube_malo", "mep_venta": "sube_malo", "ccl_venta": "sube_malo", "blue_venta": "sube_malo",
     "oficial_minorista": "sube_malo", "tarjeta_venta": "sube_malo", "cripto_venta": "sube_malo",
     "brecha_ccl": "sube_malo", "posicion_en_banda": "sube_malo",
-    "dxy": "sube_malo", "brl_por_usd": "sube_malo",
+    "dxy": "sube_malo", "brl_por_usd": "sube_malo", "usd_emergentes": "sube_malo",
     "reservas_brutas": "sube_bueno", "netas_fmi": "sube_bueno", "netas_ex_bopreal": "sube_bueno",
     "netas_ex_bopreal_tesoro": "sube_bueno",
 }
@@ -150,9 +150,10 @@ KPIS = {
         ("brecha_ccl", "Brecha CCL", "pct", "CCL / A3500 − 1"),
         ("posicion_en_banda", "Posición en la banda", "banda", "0 % = piso · 100 % = techo"),
     ],
-    "Dólar en el mundo": [
+    "Otras monedas": [
         ("dxy", "DXY", "indice", "Índice del dólar contra euro, yen, libra, dólar canadiense, corona sueca y franco suizo"),
         ("brl_por_usd", "Real por dólar", "brl", "Reales brasileños por dólar (BCRA)"),
+        ("usd_emergentes", "Monedas emergentes", "indice", "Índice del dólar contra monedas de economías emergentes (Reserva Federal)"),
     ],
     "Reservas (MM USD)": [
         ("reservas_brutas", "Reservas Brutas", "mm", None),
@@ -161,7 +162,6 @@ KPIS = {
         ("netas_ex_bopreal_tesoro", NETAS["netas_ex_bopreal_tesoro"], "mm", None),
     ],
 }
-DIAS_SPARK = 66   # ~3 meses hábiles para la minicurva de cada KPI
 
 
 def kpis(base: pd.DataFrame, estimado: dict | None = None) -> list[dict]:
@@ -182,7 +182,6 @@ def kpis(base: pd.DataFrame, estimado: dict | None = None) -> list[dict]:
                 "fecha": f.strftime("%Y-%m-%d"), "valor": _num(v, 6),
                 "var_dia": _num(dif(v, s.iloc[-2]), 6) if len(s) > 1 else None,
                 "var_mes": _num(dif(v, v_mes), 6) if v_mes is not None else None,
-                "spark": [_num(x, 4) for x in s.iloc[-DIAS_SPARK:]],
                 # RIN y brutas estimadas con las compras del día (ver estimacion_rin.py)
                 "estimado": ({"fecha": estimado[col]["puntos"][-1][0], "valor": estimado[col]["puntos"][-1][1],
                               "compras": estimado[col]["compras"]} if estimado and col in estimado else None),
@@ -190,6 +189,16 @@ def kpis(base: pd.DataFrame, estimado: dict | None = None) -> list[dict]:
         if out:
             grupos.append({"grupo": grupo, "items": out})
     return grupos
+
+
+def factores_rin(hoy: pd.Timestamp, provincias: dict | None) -> list[dict]:
+    """Próximos vencimientos que pueden mover las reservas netas (bloque del Resumen).
+    De las provincias sólo hay total por año; los privados se suman con las obligaciones negociables."""
+    out = deuda_nacional.proximos_pagos(hoy)
+    if provincias:
+        out.append({"fecha": f"{provincias['anios'][0]}", "ambito": "provincial",
+                    "nombre": "Bonos internacionales", "total": provincias["total0"]})
+    return out
 
 
 def tabla_dolares(base: pd.DataFrame) -> list[dict]:
@@ -249,6 +258,8 @@ def armar_datos() -> dict:
     base, rn = leer()
     compras = estimacion_rin.leer_compras(privado.COMPRAS_CSV)
     estimado = estimacion_rin.estimar(base, compras, hasta=pd.Timestamp(hoy_ar()))
+    hoy = pd.Timestamp(hoy_ar())
+    provincias = deuda_provincial.para_tablero(hoy, base["a3500"])
     ahora = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
     return {
         "generado": ahora.strftime("%Y-%m-%dT%H:%M"),
@@ -256,8 +267,9 @@ def armar_datos() -> dict:
                       "banda_inferior": "Banda inferior", "banda_superior": "Banda superior"},
         "kpis": kpis(base, estimado),
         "estimado": estimado,
-        "deuda": deuda_nacional.para_tablero(pd.Timestamp(hoy_ar())),
-        "provincias": deuda_provincial.para_tablero(pd.Timestamp(hoy_ar()), base["a3500"]),
+        "deuda": deuda_nacional.para_tablero(hoy),
+        "provincias": provincias,
+        "factores_rin": factores_rin(hoy, provincias),
         "tabla_dolares": tabla_dolares(base),
         "tc": serie_columnar(base, list(DOLARES) + ["banda_inferior", "banda_superior"], 2),
         "brechas": serie_columnar(base, list(BRECHAS), 5),

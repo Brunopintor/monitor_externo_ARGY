@@ -123,19 +123,27 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .panel[hidden] { display: none; }
 
 /* KPIs */
-.grupos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 12px; }
-.grupo { grid-column: span var(--cols, 6); min-width: 0; }
-.grupo .kpis { grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); }
-.grupo h2 { margin-top: 24px; }
-.grupo:first-child h2 { margin-top: 0; }
+.resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.resumen > .tarjeta, .resumen > .tarjeta + .tarjeta { margin: 0; min-width: 0; }
+.resumen h2 { margin: 0 0 8px; font-size: 16px; }
+.resumen .cab-r { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.resumen .cab-r .fecha { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.resumen table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.resumen th { color: var(--muted); font-size: 12px; font-weight: 400; text-align: right; padding: 0 0 4px; }
+.resumen td { text-align: right; padding: 7px 0; border-top: 1px solid var(--grid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.resumen th.izq, .resumen td.izq { text-align: left; white-space: normal; padding-right: 8px; }
+.resumen td b { font-size: 16px; font-weight: 650; }
+.resumen td .fecha { display: inline; color: var(--muted); font-size: 11px; margin-left: 5px; white-space: nowrap; }
+.chip { display: inline-block; font-size: 12px; padding: 2px 7px; margin-left: 8px; border-radius: 7px; }
+.chip.bueno { color: var(--bueno-txt); background: var(--bueno-fondo); }
+.chip.malo { color: var(--malo-txt); background: var(--malo-fondo); }
+.ambito { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 7px; white-space: nowrap; color: var(--ink); background: var(--grid); }
+.ambito.nacional { background: rgba(0,110,207,0.18); --col: var(--s1); }
+.ambito.provincial { background: rgba(238,108,34,0.20); --col: var(--s2); }
+.ambito.privado { background: rgba(29,189,142,0.20); --col: var(--s3); }
+.ambito::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--col); }
+.ver { font: inherit; font-size: 12.5px; color: var(--ink-2); background: none; border: 0; padding: 0; margin-top: 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .kpis { display: grid; gap: 12px; }
-@media (max-width: 1180px) {
-  .grupo { grid-column: 1 / -1; }
-  .grupo .kpis { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-}
-.notas-grupo { color: var(--muted); font-size: 12px; margin: 8px 0 0; padding: 0; list-style: none; }
-.notas-grupo li { margin: 2px 0; }
-.kpi .ast { color: var(--muted); cursor: help; margin-left: 1px; }
 .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 12px; box-shadow: var(--sombra); }
 .kpi .etq { color: var(--ink-2); font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
 .kpi .etq .fecha { color: var(--muted); font-size: 12px; white-space: nowrap; }
@@ -161,12 +169,9 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .kpi.malo { background: var(--malo-fondo); border-color: var(--malo-borde); }
 .var-bueno { color: var(--bueno-txt) !important; }
 .var-malo { color: var(--malo-txt) !important; }
-.kpi .estimado { font-size: 12px; color: var(--ink-2); margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--axis); }
-.kpi .estimado b { font-weight: 600; color: var(--ink); }
 /* Lo más urgente de la pestaña Deuda, en color pleno */
 .kpi.destacado { background: linear-gradient(135deg, #c2500f, #b4303f); border-color: transparent; }
 .kpi.destacado .etq, .kpi.destacado .etq .fecha, .kpi.destacado .ayuda, .kpi.destacado .val { color: #ffffff; }
-.kpi .curva { height: 36px; margin-top: 8px; overflow: hidden; }
 
 /* Tarjetas de gráficos */
 .tarjeta { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px 10px; box-shadow: var(--sombra); }
@@ -213,8 +218,7 @@ footer p { margin: 0 0 6px; }
 footer a { color: var(--ink-2); }
 
 @media (max-width: 960px) {
-  .grupos { grid-template-columns: minmax(0, 1fr); }
-  .grupo .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resumen { grid-template-columns: minmax(0, 1fr); }
   .con-tabla, .dos { grid-template-columns: minmax(0, 1fr); }
   .tabla-dolares { padding-top: 0; }
 }
@@ -233,6 +237,10 @@ footer a { color: var(--ink-2); }
   #tabla-emi th:nth-child(n+5), #tabla-emi td:nth-child(n+5) { display: none; }
   #tabla-deuda th:nth-child(3), #tabla-deuda td:nth-child(3), #tabla-deuda th:nth-child(4), #tabla-deuda td:nth-child(4) { display: none; }
   .kpi .val { font-size: 22px; }
+  .resumen table { font-size: 13.5px; }
+  .resumen td b { font-size: 15px; }
+  .resumen td .fecha { display: block; margin-left: 0; }
+  .chip { font-size: 11.5px; padding: 2px 5px; margin-left: 5px; }
   .grafico { height: 340px; }
   .grafico.bajo { height: 320px; }
 }
@@ -272,7 +280,7 @@ footer a { color: var(--ink-2); }
   </div>
 
   <section class="panel" id="resumen" role="tabpanel" aria-labelledby="tab-resumen">
-    <div class="grupos" id="kpis"></div>
+    <div class="resumen" id="kpis"></div>
   </section>
 
   <section class="panel" id="dolares" role="tabpanel" aria-labelledby="tab-dolares" hidden>
@@ -394,7 +402,7 @@ footer a { color: var(--ink-2); }
       <a href="https://x.com/PintorBruno" target="_blank" rel="noopener">X / Twitter</a>
       <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://github.com/Brunopintor/monitor_externo_ARGY" target="_blank" rel="noopener">Código en GitHub</a></p>
-    <p>Fuente: BCRA, Secretaría de Finanzas, Coordinación Fiscal Provincial, ArgentinaDatos, DolarApi y Yahoo Finance.</p>
+    <p>Fuente: BCRA, Secretaría de Finanzas, Coordinación Fiscal Provincial, ArgentinaDatos, DolarApi, Yahoo Finance y Reserva Federal.</p>
   </footer>
 </div>
 
@@ -456,72 +464,55 @@ const FMT_KPI = {
   banda:  { val: (v) => F.pct(v),            var: (v) => F.ppS(v) },
   mm:     { val: (v) => F.mm(v),             var: (v) => F.mmS(v) },
 };
-// Minicurva en canvas (no en SVG: html2canvas los corta en el PDF), al ancho real del box
-function spark(caja, vals, col) {
-  const xs = vals.filter((v) => v != null);
-  if (xs.length < 2) return;
-  const W = Math.max(80, caja.clientWidth), H = 36, k = Math.max(2, window.devicePixelRatio || 1);
-  const mn = Math.min(...xs), r = Math.max(...xs) - mn || 1;
-  const px = (i) => 1 + i / (xs.length - 1) * (W - 5), py = (v) => H - 4 - (v - mn) / r * (H - 8);
-  const c = document.createElement("canvas");
-  c.width = W * k; c.height = H * k; c.style.cssText = `display:block;width:${W}px;height:${H}px`;
-  c.setAttribute("aria-hidden", "true");
-  const g = c.getContext("2d");
-  g.scale(k, k); g.strokeStyle = g.fillStyle = col; g.lineWidth = 1.8; g.lineJoin = "round";
-  g.beginPath(); xs.forEach((v, i) => i ? g.lineTo(px(i), py(v)) : g.moveTo(px(i), py(v))); g.stroke();
-  g.beginPath(); g.arc(px(xs.length - 1), py(xs[xs.length - 1]), 2.8, 0, 7); g.fill();
-  caja.replaceChildren(c);
-}
 // "bueno" / "malo" / "" según el signo de la variación y el sentido de la variable
 // (el sentido de cada variable se configura en SENTIDO, en tablero.py)
 function calidad(x, sentido) {
   if (x == null || x === 0 || !sentido || sentido === "neutro") return "";
   return (x > 0) === (sentido === "sube_bueno") ? "bueno" : "malo";
 }
-function kpis() {
+// Resumen: cuatro bloques de filas. El detalle está en cada pestaña.
+const AMBITO = { nacional: "Nacional", provincial: "Provincial", privado: "Privado" };
+function resumen() {
+  const notaFmt = (t) => t ? `<p class="nota-graf">${t}</p>` : "";
+  const ver = (id, texto) => id in PANELES ? `<button type="button" class="ver no-pdf" data-ir="${id}">${texto}</button>` : "";
+  const bloque = (titulo, acento, fecha, cuerpo, nota, boton) => `<div class="tarjeta" style="--acento:var(${acento})">
+    <div class="cab-r"><h2>${titulo}</h2>${fecha ? `<span class="fecha">al ${fCorta(fecha)}</span>` : ""}</div>${cuerpo}${notaFmt(nota)}${boton}</div>`;
+  const chip = (k, x, dec) => {
+    if (x == null) return "–";
+    return `<span class="chip ${calidad(x, k.sentido)}">${(x > 0 ? "▲ " : x < 0 ? "▼ " : "") + FMT_KPI[k.tipo].var(x, dec)}</span>`;
+  };
+  const armar = (g, acento, nota, boton) => {
+    const una = new Set(g.items.map((k) => k.fecha)).size === 1;   // si las fechas difieren, va en cada fila
+    const filas = g.items.map((k) => `<tr><td class="izq"><span title="${k.nota || k.ayuda || ""}">${k.etiqueta}</span>${una ? "" : `<span class="fecha">al ${fCorta(k.fecha)}</span>`}</td>
+      <td><b>${FMT_KPI[k.tipo].val(k.valor)}</b></td><td>${chip(k, k.var_dia, k.tipo === "ars" ? 2 : 1)}</td><td>${chip(k, k.var_mes, 1)}</td></tr>`).join("");
+    return bloque(g.grupo, acento, una ? g.items[0].fecha : null,
+      `<table><thead><tr><th></th><th></th><th>Día</th><th>Mes</th></tr></thead><tbody>${filas}</tbody></table>`, nota, boton);
+  };
+  const grupo = (t) => D.kpis.find((g) => g.grupo.startsWith(t));
+  const dol = grupo("Dólar"), mon = grupo("Otras"), res = grupo("Reservas"), partes = [];
+  if (dol) partes.push(armar(dol, "--s1", "", ver("dolares", "Ver dólares y brechas")));
+  if (res) {
+    const e = res.items.filter((k) => k.estimado).slice(0, 2);
+    const est = e.length ? `Estimado al ${fCorta(e[0].estimado.fecha)}: ${e.map((k) => `${k.etiqueta} ${F.mm(k.estimado.valor)}`).join(", ")}. ` : "";
+    partes.push(armar(res, "--s3", est + D.nota_rin, ver("reservas", "Ver reservas")));
+  }
+  if (mon) partes.push(armar(mon, "--s2", mon.items.some((k) => k.id === "usd_emergentes")
+    ? "Monedas emergentes: índice del dólar de la Reserva Federal. Si sube, esas monedas se debilitan." : "", ""));
+  if (D.factores_rin.length) {
+    const cuando = (f) => {
+      if (f.fecha.length === 4) return f.fecha;
+      const d = aFecha(f.fecha), mes = MESES[d.getMonth()];
+      return f.dia ? `${d.getDate()} ${mes}` : `${mes} ${String(d.getFullYear()).slice(2)}`;
+    };
+    const filas = D.factores_rin.map((f) => `<tr><td class="izq">${cuando(f)}</td><td class="izq"><span class="ambito ${f.ambito}">${AMBITO[f.ambito]}</span></td>
+        <td class="izq">${f.nombre}</td><td><b>${nf(0).format(f.total)}</b></td></tr>`).join("");
+    partes.push(bloque("Próximos factores de variación de las Reservas Netas (MM USD)", "--s4", null,
+      `<table><thead><tr><th class="izq">Cuándo</th><th></th><th class="izq">Vencimiento</th><th>Monto</th></tr></thead><tbody>${filas}</tbody></table>`,
+      "Capital e interés. El efecto depende de con qué dólares se pague y de si se refinancia.", ver("deuda", "Ver deuda")));
+  }
   const cont = document.getElementById("kpis");
-  cont.innerHTML = "";
-  // ancho de cada grupo en la grilla de 6 columnas: 1.º renglón entero; después, 2 + 4
-  const COLS = [6, 2, 4], SERIE_GRUPO = ["s1", "s2", "s3"];   // color de cada grupo
-  const curvas = [];
-  D.kpis.forEach((g, i) => {
-    const sec = document.createElement("div");
-    sec.className = "grupo";
-    sec.style.setProperty("--cols", COLS[i] || 6);
-    sec.style.setProperty("--acento", `var(--${SERIE_GRUPO[i] || "s1"})`);
-    sec.innerHTML = `<h2>${g.grupo}</h2><div class="kpis"></div>`;
-    const grid = sec.querySelector(".kpis");
-    const notas = [];
-    for (const k of g.items) {
-      const f = FMT_KPI[k.tipo];
-      const dec = k.tipo === "ars" ? 2 : 1;
-      const v = (x, d) => {
-        if (x == null) return "–";
-        const c = calidad(x, k.sentido);
-        return `<span class="${c ? "var-" + c : ""}">${(x > 0 ? "▲ " : x < 0 ? "▼ " : "") + f.var(x, d)}</span>`;
-      };
-      let ast = "";
-      if (k.nota) { notas.push(k.nota); ast = `<span class="ast" title="${k.nota}">${"*".repeat(notas.length)}</span>`; }
-      const el = document.createElement("div");
-      el.className = "kpi " + calidad(k.var_dia, k.sentido);
-      el.innerHTML = `<div class="etq"><span>${k.etiqueta}${ast}</span><span class="fecha">al ${fCorta(k.fecha)}</span></div>
-        <div class="val">${f.val(k.valor)}</div>
-        ${k.ayuda ? `<div class="ayuda">${k.ayuda}</div>` : ""}
-        ${k.estimado ? `<div class="estimado" title="Último dato oficial más compras de divisas informadas por el BCRA (${F.mmS(k.estimado.compras)} MM); el resto, constante">Estimado al ${fCorta(k.estimado.fecha)}: <b>${f.val(k.estimado.valor)}</b></div>` : ""}
-        <div class="vars"><span><b>Día</b>${v(k.var_dia, dec)}</span><span><b>Mes</b>${v(k.var_mes, 1)}</span></div>
-        <div class="curva"></div>`;
-      grid.appendChild(el);
-      curvas.push([el.querySelector(".curva"), k.spark, T[SERIE_GRUPO[i]] || T.s1]);
-    }
-    if (notas.length) {
-      const ul = document.createElement("ul");
-      ul.className = "notas-grupo";
-      ul.innerHTML = `<li>${D.nota_rin}</li>` + notas.map((n, j) => `<li>${"*".repeat(j + 1)} ${n}</li>`).join("");
-      sec.appendChild(ul);
-    }
-    cont.appendChild(sec);
-  });
-  for (const [caja, vals, col] of curvas) spark(caja, vals, col);
+  cont.innerHTML = partes.join("");
+  cont.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => { mostrar(b.dataset.ir); window.scrollTo(0, 0); }));
 }
 
 function tablaDolares() {
@@ -937,7 +928,7 @@ function deudaProvincial() {
 // ---------- Pestañas ----------
 // Los gráficos se dibujan al abrir su pestaña: ECharts no puede medir un contenedor oculto.
 const PANELES = {
-  resumen: () => kpis(),
+  resumen: () => resumen(),
   dolares: () => { tablaDolares(); graficoTC(); graficoBrechas(); },
   reservas: () => { graficoBrutas(); graficoNetas(); graficoMes(); graficoComposicion(); },
   deuda: () => { kpisDeuda(); graficoDeudaAcreedor(); tablaDeuda(); graficoDeudaHist(); if (D.provincias) deudaProvincial(); },

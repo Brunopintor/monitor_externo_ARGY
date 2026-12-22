@@ -353,6 +353,36 @@ def para_tablero(hoy: pd.Timestamp) -> dict | None:
             "anual": bloque(pa, [str(a) for a in anios]), "hist": hist, "tabla": tabla}
 
 
+
+NOMBRE_CORTO = {"bonos": "Bonos", "fmi": "FMI", "organismos": "Otros organismos", "bilaterales": "Bilaterales y bancos"}
+
+
+def proximos_pagos(hoy: pd.Timestamp, minimo: float = 300, cuantos: int = 3) -> list[dict]:
+    """Los próximos pagos grandes, para el Resumen: suma por acreedor y mes, desde `minimo` MM USD.
+    Si casi todo cae en un día muestra ese día; si no, el mes. Sin deuda con el BCRA y el sector público."""
+    if not VENC.exists():
+        return []
+    v = pd.read_csv(VENC, parse_dates=["fecha"])
+    v = v[(v["fecha"] >= hoy) & v["clase"].isin(NOMBRE_CORTO)]
+    v = v.assign(total=v["capital"] + v["interes"], mes=v["fecha"].dt.to_period("M"))
+    out = []
+    for (mes, clase), g in v.groupby(["mes", "clase"]):
+        total, dias = g["total"].sum(), g.groupby("fecha")["total"].sum()
+        if total < minimo:
+            continue
+        un_dia = dias.max() >= 0.9 * total
+        if un_dia:
+            total, g = dias.max(), g[g["fecha"] == dias.idxmax()]
+        etiqueta = NOMBRE_CORTO[clase]
+        if clase == "bonos":
+            nombres = pd.Series([nombre(t, o) for t, o in zip(g["tipo"], g["instrumento"])], index=g.index)
+            if g.loc[nombres.str.startswith(("Bonar", "Global")), "total"].sum() >= 0.9 * g["total"].sum():
+                etiqueta = "Bonares y Globales"
+        f = dias.idxmax() if un_dia else mes.to_timestamp()
+        out.append({"fecha": f"{f:%Y-%m-%d}", "dia": bool(un_dia), "ambito": "nacional", "nombre": etiqueta, "total": round(float(total), 1)})
+    return sorted(out, key=lambda x: x["fecha"])[:cuantos]
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bajar", action="store_true", help="baja e importa lo que haya de nuevo")

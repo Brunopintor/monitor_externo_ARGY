@@ -83,8 +83,9 @@ def construir(desde: str = "2003-01-01") -> pd.DataFrame:
 
     print("DXY (Yahoo Finance)...")
     dxy = internacionales.dxy(desde)
+    emergentes = internacionales.usd_emergentes(desde)
 
-    df = pd.concat([mon, cam, par, mino, dxy], axis=1, sort=True)
+    df = pd.concat([mon, cam, par, mino, dxy, emergentes], axis=1, sort=True)
     df.index = pd.to_datetime(df.index)
 
     # Si una fuente vino vacía se sigue igual (queda la columna sin datos), pero con advertencia.
