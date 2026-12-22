@@ -939,7 +939,7 @@ function deudaProvincial() {
   iniciar("prov", "g-prov", o);
   const enDefault = p.tabla.filter((f) => f.default).map((f) => f.provincia);
   document.getElementById("nota-prov").textContent =
-    `Bonos vigentes y emisiones hasta ${p.emisiones[0].emision.replace("-", " ")}. ${enDefault.length ? enDefault.join(" y ") + " está en default y no figura con pagos previstos. " : ""}El informe es del ${fLarga(aFecha(p.f_pdf))}.`;
+    `Bonos vigentes y emisiones hasta ${p.emisiones[0].emision.replace("-", " ")}. ${enDefault.length ? enDefault.join(" y ") + " está en default y no figura con pagos previstos. " : ""}Totales del informe oficial del ${fLarga(aFecha(p.f_pdf))}; en Entre Ríos, Chubut, Mendoza y Chaco difieren de los próximos pagos (ver nota de esa tabla).`;
 
   const s = aFecha(p.f_servicios), n = (x) => x >= 0.5 ? mm(x) : "–";
   document.querySelector("#tabla-prov thead").innerHTML = `<tr><th>Provincia</th><th>Deuda total</th><th>Bonos internac.</th>
@@ -968,7 +968,8 @@ function calendarioProvincial() {
       <td>${n(cap)}</td><td>${n(int)}</td><td><b>${n(tot)}</b></td></tr>`;
   }).join("") || `<tr><td colspan="6">Sin pagos en los próximos ${etq}.</td></tr>`;
   document.getElementById("nota-cal-prov").textContent = `Suman ${nf(0).format(filas.reduce((s, f) => s + f[5], 0))} en ${etq}. `
-    + "Si la fecha cae en día no hábil, se paga el siguiente. En Entre Ríos y Chubut descuenta los bonos ya recomprados, que el informe anual todavía incluye.";
+    + "Si la fecha cae en día no hábil, se paga el siguiente. En Entre Ríos, Chubut, Mendoza y Chaco no suma igual que el total anual, que sigue al informe oficial: "
+    + "ese informe no descuenta los bonos que recompraron Entre Ríos y Chubut, y toma un capital menor al que pagan Mendoza y Chaco.";
 }
 
 // ---------- Pestañas ----------
