@@ -64,6 +64,10 @@ jobs:
           if [[ "$NUEVO" == *base* ]]; then sudo apt-get install -y -qq mdbtools > /dev/null; fi
           if [[ -n "$NUEVO" ]]; then python deuda_nacional.py --bajar $FORZAR; fi
 
+      - name: Actualizar deuda provincial (Coordinación Fiscal Provincial)
+        continue-on-error: true
+        run: python deuda_provincial.py --bajar
+
       - name: Armar tablero
         run: python tablero.py
 

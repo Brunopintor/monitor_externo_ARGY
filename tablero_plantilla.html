@@ -148,6 +148,11 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .tabla-scroll { max-height: 460px; overflow: auto; margin-bottom: 8px; }
 .tabla-scroll thead th { position: sticky; top: 0; background: var(--surface); }
 #tabla-deuda th:nth-child(2), #tabla-deuda td:nth-child(2) { text-align: left; }
+#tabla-prov td, #tabla-emi td { vertical-align: top; }
+#tabla-prov th { vertical-align: bottom; }
+#tabla-emi td:nth-child(n+2) { white-space: nowrap; }
+#tabla-prov .def { color: var(--malo-txt); font-size: 11px; }
+#provincias h2 { margin-top: 40px; }
 #tabla-deuda tr.nuevo-dia td { border-top: 1px solid var(--axis); }
 #tabla-deuda td:first-child { white-space: nowrap; }
 .kpis.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; }
@@ -224,6 +229,8 @@ footer a { color: var(--ink-2); }
   .pestanas button { padding: 9px 11px 11px; }
   .franja .radar { right: 0; width: 100%; opacity: .5; }
   .franja .radar > circle { display: none; }
+  #tabla-prov th:nth-child(3), #tabla-prov td:nth-child(3), #tabla-prov th:nth-child(n+5), #tabla-prov td:nth-child(n+5),
+  #tabla-emi th:nth-child(n+5), #tabla-emi td:nth-child(n+5) { display: none; }
   #tabla-deuda th:nth-child(3), #tabla-deuda td:nth-child(3), #tabla-deuda th:nth-child(4), #tabla-deuda td:nth-child(4) { display: none; }
   .kpi .val { font-size: 22px; }
   .grafico { height: 340px; }
@@ -357,6 +364,29 @@ footer a { color: var(--ink-2); }
     <div class="grafico bajo" id="g-deuda-hist" role="img" aria-label="Pagos de deuda realizados desde 2019 y proyectados"></div>
     <p class="nota-graf" id="nota-deuda-hist"></p>
   </div>
+
+  <div id="provincias">
+  <h2>Deuda de las provincias (MM USD)</h2>
+  <div class="kpis cuatro" id="kpis-prov"></div>
+  <div class="tarjeta">
+    <div class="cab"><h3>Vencimientos en moneda extranjera por provincia <span class="nota">· bonos internacionales, capital e interés · por año</span></h3></div>
+    <div class="grafico" id="g-prov" role="img" aria-label="Vencimientos de bonos internacionales provinciales por año"></div>
+    <p class="nota-graf" id="nota-prov"></p>
+  </div>
+  <div class="dos" style="margin-top:16px">
+    <div class="tarjeta">
+      <div class="cab"><h3>Por provincia</h3></div>
+      <div class="tabla-scroll"><table id="tabla-prov"><thead></thead><tbody></tbody></table></div>
+      <p class="nota-graf" id="nota-tabla-prov"></p>
+    </div>
+    <div class="tarjeta">
+      <div class="cab"><h3>Emisiones internacionales recientes</h3></div>
+      <div class="tabla-scroll"><table id="tabla-emi">
+        <thead><tr><th>Bono</th><th>Emisión</th><th>Monto</th><th>Cupón</th><th>TIR</th><th>Vence</th></tr></thead><tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+  </div>
   </section>
 
   <footer>
@@ -364,7 +394,7 @@ footer a { color: var(--ink-2); }
       <a href="https://x.com/PintorBruno" target="_blank" rel="noopener">X / Twitter</a>
       <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://github.com/Brunopintor/monitor_externo_ARGY" target="_blank" rel="noopener">Código en GitHub</a></p>
-    <p>Fuente: BCRA, Secretaría de Finanzas, ArgentinaDatos, DolarApi y Yahoo Finance.</p>
+    <p>Fuente: BCRA, Secretaría de Finanzas, Coordinación Fiscal Provincial, ArgentinaDatos, DolarApi y Yahoo Finance.</p>
   </footer>
 </div>
 
@@ -867,15 +897,53 @@ function tablaDeuda() {
   }).join("") || `<tr><td colspan="5">Sin pagos en los próximos ${etq}.</td></tr>`;
 }
 
+// ---------- Deuda provincial ----------
+const cajaDeuda = (etq, fecha, val, detalle) => `<div class="kpi"><div class="etq"><span>${etq}</span><span class="fecha">${fecha}</span></div>
+  <div class="val">${val}</div><div class="ayuda">${detalle}</div></div>`;
+function deudaProvincial() {
+  const p = D.provincias, mm = (x) => nf(0).format(x), [a0, a1] = p.anios;
+  const pct = (x) => nf(0).format(x * 100) + " %";
+  document.getElementById("kpis-prov").innerHTML =
+    cajaDeuda(`Vencen en ${a0}`, "bonos internacionales", mm(p.total0), `${a1}: ${mm(p.total1)}`)
+    + cajaDeuda(`${p.mayor}, ${a0}`, "la que más vence", mm(p.mayor0), `${pct(p.mayor0 / p.total0)} del total de las provincias`)
+    + cajaDeuda("Bonos internacionales", `dic ${p.f_pdf.slice(2, 4)}`, mm(p.stock_externo), "Capital pendiente")
+    + cajaDeuda("Deuda total", `al ${fCorta(p.f_stock)}`, mm(p.stock_total), "Todas las monedas y acreedores");
+
+  const o = baseBarras(p.anios.map(String));
+  delete o.dataZoom;
+  o.grid.bottom = 8;
+  o.tooltip = tooltipBarras((q) => q.name);
+  o.series = p.series.map((s, i) => barra(s.nombre, s.valores, i < 6 ? T["s" + (i + 1)] : T.axis));
+  o.series.forEach((s) => { s.barMaxWidth = 54; });
+  iniciar("prov", "g-prov", o);
+  const enDefault = p.tabla.filter((f) => f.default).map((f) => f.provincia);
+  document.getElementById("nota-prov").textContent =
+    `Bonos vigentes y emisiones hasta ${p.emisiones[0].emision.replace("-", " ")}. ${enDefault.length ? enDefault.join(" y ") + " está en default y no figura con pagos previstos. " : ""}El informe es del ${fLarga(aFecha(p.f_pdf))} y publica los pagos por año, sin las fechas.`;
+
+  const s = aFecha(p.f_servicios), n = (x) => x >= 0.5 ? mm(x) : "–";
+  document.querySelector("#tabla-prov thead").innerHTML = `<tr><th>Provincia</th><th>Deuda total</th><th>Bonos internac.</th>
+    <th>Vence ${a0}</th><th>Vence ${a1}</th><th>Servicios ene–${MESES[s.getMonth()]} ${String(s.getFullYear()).slice(2)}</th></tr>`;
+  document.querySelector("#tabla-prov tbody").innerHTML = p.tabla.map((f) => `<tr>
+    <td>${f.provincia}${f.default ? ' <span class="def">en default</span>' : ""}</td><td>${n(f.stock)}</td><td>${n(f.externa)}</td>
+    <td><b>${n(f.v0)}</b></td><td>${n(f.v1)}</td><td>${n(f.servicios)}</td></tr>`).join("");
+  const mayores = p.tabla.filter((f) => f.externa > f.stock + 1).map((f) => f.provincia);
+  document.getElementById("nota-tabla-prov").textContent =
+    `Deuda total al ${fLarga(aFecha(p.f_stock))} y servicios en todas las monedas, pasados a dólares al A3500. Los bonos incluyen emisiones posteriores a esa fecha${mayores.length ? `, por eso en ${mayores.join(" y ")} superan a la deuda total` : ""}.`;
+  document.querySelector("#tabla-emi tbody").innerHTML = p.emisiones.map((e) => `<tr>
+    <td>${e.bono}<span class="fecha">${e.amortizacion}</span></td><td>${e.emision.replace("-", " ")}</td><td>${mm(e.monto)}</td>
+    <td>${nf(2).format(e.cupon)} %</td><td>${nf(2).format(e.tir)} %</td><td>${e.vencimiento.replace("-", " ")}</td></tr>`).join("");
+}
+
 // ---------- Pestañas ----------
 // Los gráficos se dibujan al abrir su pestaña: ECharts no puede medir un contenedor oculto.
 const PANELES = {
   resumen: () => kpis(),
   dolares: () => { tablaDolares(); graficoTC(); graficoBrechas(); },
   reservas: () => { graficoBrutas(); graficoNetas(); graficoMes(); graficoComposicion(); },
-  deuda: () => { kpisDeuda(); graficoDeudaAcreedor(); tablaDeuda(); graficoDeudaHist(); },
+  deuda: () => { kpisDeuda(); graficoDeudaAcreedor(); tablaDeuda(); graficoDeudaHist(); if (D.provincias) deudaProvincial(); },
 };
 if (D && !D.deuda) { delete PANELES.deuda; document.getElementById("tab-deuda").remove(); document.getElementById("deuda").remove(); }
+if (D && !D.provincias) document.getElementById("provincias")?.remove();
 let activa = null;
 function mostrar(id, empujarHistorial = true) {
   if (!(id in PANELES)) id = "resumen";

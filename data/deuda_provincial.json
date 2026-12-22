@@ -1,0 +1,703 @@
+{
+ "perfil": {
+  "anios": [
+   2027,
+   2028,
+   2029,
+   2030,
+   2031,
+   2032,
+   2033,
+   2034,
+   2035,
+   2036,
+   2037
+  ],
+  "provincias": {
+   "Buenos Aires": {
+    "en_curso": 826.2,
+    "anios": [
+     849.9,
+     855.4,
+     875.0,
+     881.1,
+     916.3,
+     900.2,
+     881.2,
+     861.5,
+     843.3,
+     832.4,
+     806.9
+    ],
+    "stock": 6781.1,
+    "default": false
+   },
+   "Córdoba": {
+    "en_curso": 196.8,
+    "anios": [
+     313.7,
+     387.3,
+     257.5,
+     378.7,
+     355.4,
+     339.3,
+     321.4,
+     298.7,
+     283.7,
+     0.0,
+     0.0
+    ],
+    "stock": 2009.1,
+    "default": false
+   },
+   "CABA": {
+    "en_curso": 397.5,
+    "anios": [
+     393.2,
+     83.7,
+     83.7,
+     83.7,
+     283.7,
+     268.1,
+     252.5,
+     197.4,
+     185.1,
+     172.8,
+     0.0
+    ],
+    "stock": 1398.2,
+    "default": false
+   },
+   "Santa Fe": {
+    "en_curso": 159.6,
+    "anios": [
+     153.9,
+     64.8,
+     64.8,
+     64.8,
+     264.8,
+     248.6,
+     232.4,
+     216.2,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stock": 883.4,
+    "default": false
+   },
+   "Chubut": {
+    "en_curso": 149.2,
+    "anios": [
+     172.4,
+     143.6,
+     111.5,
+     146.6,
+     137.8,
+     129.1,
+     120.3,
+     111.5,
+     102.7,
+     48.1,
+     0.0
+    ],
+    "stock": 832.5,
+    "default": false
+   },
+   "Neuquén": {
+    "en_curso": 127.8,
+    "anios": [
+     161.6,
+     149.9,
+     142.5,
+     86.9,
+     36.8,
+     201.8,
+     189.6,
+     182.5,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stock": 839.4,
+    "default": false
+   },
+   "San Juan": {
+    "en_curso": 10.6,
+    "anios": [
+     59.3,
+     59.3,
+     59.3,
+     59.3,
+     59.3,
+     59.3,
+     257.3,
+     237.7,
+     224.1,
+     0.0,
+     0.0
+    ],
+    "stock": 600.0,
+    "default": false
+   },
+   "Entre Ríos": {
+    "en_curso": 129.1,
+    "anios": [
+     136.3,
+     128.6,
+     29.6,
+     29.6,
+     124.7,
+     114.8,
+     105.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stock": 486.4,
+    "default": false
+   },
+   "Mendoza": {
+    "en_curso": 96.8,
+    "anios": [
+     92.1,
+     87.4,
+     41.9,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stock": 203.8,
+    "default": false
+   },
+   "Salta": {
+    "en_curso": 102.6,
+    "anios": [
+     95.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stock": 89.3,
+    "default": false
+   },
+   "Río Negro": {
+    "en_curso": 82.2,
+    "anios": [
+     77.3,
+     36.8,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stock": 106.7,
+    "default": false
+   },
+   "Chaco": {
+    "en_curso": 65.9,
+    "anios": [
+     61.3,
+     28.9,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stock": 83.3,
+    "default": false
+   },
+   "La Rioja": {
+    "en_curso": 0.0,
+    "anios": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stock": 318.6,
+    "default": true
+   },
+   "Tierra del Fuego": {
+    "en_curso": 25.7,
+    "anios": [
+     25.0,
+     24.7,
+     23.2,
+     5.5,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stock": 67.6,
+    "default": false
+   },
+   "Jujuy": {
+    "en_curso": 52.4,
+    "anios": [
+     24.7,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stock": 23.7,
+    "default": false
+   }
+  },
+  "total": {
+   "en_curso": 2422.4,
+   "anios": [
+    2615.5,
+    2050.2,
+    1689.0,
+    1736.1,
+    2178.7,
+    2261.0,
+    2359.7,
+    2105.5,
+    1639.0,
+    1053.3,
+    806.9
+   ],
+   "stock": 14723.1,
+   "default": false
+  }
+ },
+ "emisiones": [
+  {
+   "provincia": "Córdoba",
+   "bono": "Córdoba 2032",
+   "emision": "jul-25",
+   "monto": 725.0,
+   "cupon": 9.75,
+   "tir": 9.74,
+   "vencimiento": "jul-32",
+   "amortizacion": "3 cuotas anuales (2030-32)"
+  },
+  {
+   "provincia": "CABA",
+   "bono": "CABA 2033",
+   "emision": "nov-25",
+   "monto": 600.0,
+   "cupon": 7.8,
+   "tir": 7.8,
+   "vencimiento": "nov-33",
+   "amortizacion": "3 cuotas anuales (2031-33)"
+  },
+  {
+   "provincia": "Santa Fe",
+   "bono": "Santa Fe 2034",
+   "emision": "dic-25",
+   "monto": 800.0,
+   "cupon": 8.1,
+   "tir": 8.37,
+   "vencimiento": "dic-34",
+   "amortizacion": "4 cuotas anuales (2031-34)"
+  },
+  {
+   "provincia": "Córdoba",
+   "bono": "Córdoba 2035",
+   "emision": "feb-26",
+   "monto": 800.0,
+   "cupon": 8.6,
+   "tir": 8.95,
+   "vencimiento": "feb-35",
+   "amortizacion": "3 cuotas anuales (2033-35)"
+  },
+  {
+   "provincia": "Entre Ríos",
+   "bono": "Entre Ríos 2033",
+   "emision": "mar-26",
+   "monto": 300.0,
+   "cupon": 9.55,
+   "tir": 9.87,
+   "vencimiento": "mar-33",
+   "amortizacion": "3 cuotas anuales (2031-33)"
+  },
+  {
+   "provincia": "Chubut",
+   "bono": "Chubut 2036",
+   "emision": "abr-26",
+   "monto": 650.0,
+   "cupon": 9.45,
+   "tir": 9.44,
+   "vencimiento": "abr-36",
+   "amortizacion": "28 cuotas trimestrales desde jul-2029"
+  },
+  {
+   "provincia": "CABA",
+   "bono": "CABA 2036",
+   "emision": "may-26",
+   "monto": 500.0,
+   "cupon": 7.38,
+   "tir": 7.37,
+   "vencimiento": "may-36",
+   "amortizacion": "3 cuotas anuales (2034-36)"
+  },
+  {
+   "provincia": "Neuquén",
+   "bono": "Neuquén 2034",
+   "emision": "jul-26",
+   "monto": 500.0,
+   "cupon": 7.35,
+   "tir": 7.64,
+   "vencimiento": "ago-34",
+   "amortizacion": "3 cuotas anuales (2032-34)"
+  },
+  {
+   "provincia": "San Juan",
+   "bono": "San Juan 2035",
+   "emision": "oct-26",
+   "monto": 600.0,
+   "cupon": 9.55,
+   "tir": 9.87,
+   "vencimiento": "oct-35",
+   "amortizacion": "3 cuotas anuales (2033-35)"
+  }
+ ],
+ "pdf": {
+  "huella": "d64a0ddee0d9dbbc",
+  "fecha": "2026-10-29"
+ },
+ "stock": {
+  "fecha": "2026-06-30",
+  "provincias": {
+   "Buenos Aires": {
+    "total": 17950807.5,
+    "bonos": 14409370.1,
+    "organismos": 3457562.8,
+    "bancos": 80849.3,
+    "nacion": 3025.3,
+    "otros": 0.0
+   },
+   "Catamarca": {
+    "total": 78616.9,
+    "bonos": 1693.6,
+    "organismos": 20361.4,
+    "bancos": 45000.0,
+    "nacion": 11561.9,
+    "otros": 0.0
+   },
+   "Córdoba": {
+    "total": 4483369.5,
+    "bonos": 3709991.1,
+    "organismos": 653445.4,
+    "bancos": 117869.3,
+    "nacion": 2063.6,
+    "otros": 0.0
+   },
+   "Corrientes": {
+    "total": 71601.5,
+    "bonos": 2285.4,
+    "organismos": 60396.6,
+    "bancos": 0.0,
+    "nacion": 8899.3,
+    "otros": 20.3
+   },
+   "Chaco": {
+    "total": 610194.8,
+    "bonos": 295684.0,
+    "organismos": 175205.1,
+    "bancos": 47633.0,
+    "nacion": 91672.7,
+    "otros": 0.0
+   },
+   "Chubut": {
+    "total": 1500343.9,
+    "bonos": 1444364.3,
+    "organismos": 30087.7,
+    "bancos": 0.0,
+    "nacion": 25891.9,
+    "otros": 0.0
+   },
+   "Entre Ríos": {
+    "total": 1015016.1,
+    "bonos": 624615.9,
+    "organismos": 329580.5,
+    "bancos": 43039.7,
+    "nacion": 17753.3,
+    "otros": 26.8
+   },
+   "Formosa": {
+    "total": 30869.4,
+    "bonos": 40.6,
+    "organismos": 13253.5,
+    "bancos": 0.0,
+    "nacion": 17565.9,
+    "otros": 9.4
+   },
+   "CABA": {
+    "total": 2943867.1,
+    "bonos": 2129960.9,
+    "organismos": 708583.4,
+    "bancos": 105322.8,
+    "nacion": 0.0,
+    "otros": 0.0
+   },
+   "Jujuy": {
+    "total": 700257.3,
+    "bonos": 73969.9,
+    "organismos": 147728.3,
+    "bancos": 124261.3,
+    "nacion": 351048.1,
+    "otros": 3249.7
+   },
+   "La Pampa": {
+    "total": 0.0,
+    "bonos": 0.0,
+    "organismos": 0.0,
+    "bancos": 0.0,
+    "nacion": 0.0,
+    "otros": 0.0
+   },
+   "La Rioja": {
+    "total": 593669.5,
+    "bonos": 541639.4,
+    "organismos": 34140.8,
+    "bancos": 18.6,
+    "nacion": 17786.3,
+    "otros": 84.5
+   },
+   "Mendoza": {
+    "total": 1260310.9,
+    "bonos": 944049.1,
+    "organismos": 260403.3,
+    "bancos": 53533.1,
+    "nacion": 2325.5,
+    "otros": 0.0
+   },
+   "Misiones": {
+    "total": 115622.3,
+    "bonos": 77425.1,
+    "organismos": 18263.7,
+    "bancos": 18333.3,
+    "nacion": 1569.2,
+    "otros": 31.0
+   },
+   "Neuquén": {
+    "total": 1030357.0,
+    "bonos": 576468.5,
+    "organismos": 300168.0,
+    "bancos": 65355.3,
+    "nacion": 88348.4,
+    "otros": 16.8
+   },
+   "Río Negro": {
+    "total": 417879.6,
+    "bonos": 264382.5,
+    "organismos": 99738.2,
+    "bancos": 23226.8,
+    "nacion": 30532.1,
+    "otros": 0.0
+   },
+   "Salta": {
+    "total": 438313.4,
+    "bonos": 200843.1,
+    "organismos": 101415.1,
+    "bancos": 92349.7,
+    "nacion": 4854.3,
+    "otros": 38851.2
+   },
+   "San Juan": {
+    "total": 293237.6,
+    "bonos": 2087.6,
+    "organismos": 264342.5,
+    "bancos": 0.0,
+    "nacion": 26807.6,
+    "otros": 0.0
+   },
+   "San Luis": {
+    "total": 211.1,
+    "bonos": 0.0,
+    "organismos": 0.0,
+    "bancos": 0.0,
+    "nacion": 211.1,
+    "otros": 0.0
+   },
+   "Santa Cruz": {
+    "total": 42863.4,
+    "bonos": 1543.8,
+    "organismos": 0.0,
+    "bancos": 0.0,
+    "nacion": 41319.6,
+    "otros": 0.0
+   },
+   "Santa Fe": {
+    "total": 1959565.1,
+    "bonos": 1482612.4,
+    "organismos": 469251.9,
+    "bancos": 7250.0,
+    "nacion": 450.8,
+    "otros": 0.0
+   },
+   "Santiago del Estero": {
+    "total": 19223.0,
+    "bonos": 19223.0,
+    "organismos": 0.0,
+    "bancos": 0.0,
+    "nacion": 0.0,
+    "otros": 0.0
+   },
+   "Tierra del Fuego": {
+    "total": 240941.4,
+    "bonos": 115948.4,
+    "organismos": 0.0,
+    "bancos": 0.0,
+    "nacion": 3130.1,
+    "otros": 121862.9
+   },
+   "Tucumán": {
+    "total": 154499.9,
+    "bonos": 19296.7,
+    "organismos": 0.0,
+    "bancos": 135190.5,
+    "nacion": 0.0,
+    "otros": 12.8
+   }
+  },
+  "archivo": "stock_ii_trim_2026.xlsx"
+ },
+ "servicios": {
+  "fecha": "2026-06-30",
+  "provincias": {
+   "CABA": {
+    "capital": 444117.1,
+    "interes": 90814.8
+   },
+   "Buenos Aires": {
+    "capital": 1356984.8,
+    "interes": 774864.9
+   },
+   "Catamarca": {
+    "capital": 1996.8,
+    "interes": 6640.5
+   },
+   "Córdoba": {
+    "capital": 108129.9,
+    "interes": 84428.0
+   },
+   "Corrientes": {
+    "capital": 7350.2,
+    "interes": 2210.5
+   },
+   "Chaco": {
+    "capital": 210162.8,
+    "interes": 94005.2
+   },
+   "Chubut": {
+    "capital": 184903.8,
+    "interes": 56624.8
+   },
+   "Entre Ríos": {
+    "capital": 212247.3,
+    "interes": 69604.5
+   },
+   "Formosa": {
+    "capital": 1404.2,
+    "interes": 849.8
+   },
+   "Jujuy": {
+    "capital": 71612.3,
+    "interes": 17748.0
+   },
+   "La Pampa": {
+    "capital": 0.0,
+    "interes": 0.0
+   },
+   "La Rioja": {
+    "capital": 2980.8,
+    "interes": 4302.0
+   },
+   "Mendoza": {
+    "capital": 149538.4,
+    "interes": 59720.6
+   },
+   "Misiones": {
+    "capital": 5244.9,
+    "interes": 2976.7
+   },
+   "Neuquén": {
+    "capital": 178436.6,
+    "interes": 40402.6
+   },
+   "Río Negro": {
+    "capital": 89462.4,
+    "interes": 29461.5
+   },
+   "Salta": {
+    "capital": 92011.2,
+    "interes": 34493.8
+   },
+   "San Juan": {
+    "capital": 11743.0,
+    "interes": 7991.4
+   },
+   "San Luis": {
+    "capital": 0.0,
+    "interes": 0.0
+   },
+   "Santa Cruz": {
+    "capital": 20132.0,
+    "interes": 11234.2
+   },
+   "Santa Fe": {
+    "capital": 15877.3,
+    "interes": 75176.3
+   },
+   "Santiago del Estero": {
+    "capital": 402.8,
+    "interes": 579.3
+   },
+   "Tierra del Fuego": {
+    "capital": 16532.4,
+    "interes": 9297.4
+   },
+   "Tucumán": {
+    "capital": 1417.5,
+    "interes": 33764.1
+   }
+  },
+  "archivo": "ev._de_servicios_-_consolidado_2026_-_trim._ii.xlsx"
+ }
+}

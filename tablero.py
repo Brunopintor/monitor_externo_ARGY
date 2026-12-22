@@ -20,6 +20,7 @@ import pandas as pd
 
 import descarga_excel
 import deuda_nacional
+import deuda_provincial
 import estimacion_rin
 import privado
 from bcra_api import hoy_ar
@@ -256,6 +257,7 @@ def armar_datos() -> dict:
         "kpis": kpis(base, estimado),
         "estimado": estimado,
         "deuda": deuda_nacional.para_tablero(pd.Timestamp(hoy_ar())),
+        "provincias": deuda_provincial.para_tablero(pd.Timestamp(hoy_ar()), base["a3500"]),
         "tabla_dolares": tabla_dolares(base),
         "tc": serie_columnar(base, list(DOLARES) + ["banda_inferior", "banda_superior"], 2),
         "brechas": serie_columnar(base, list(BRECHAS), 5),
