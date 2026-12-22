@@ -19,6 +19,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 import descarga_excel
+import bandas
+import bonos_provinciales
 import deuda_nacional
 import deuda_provincial
 import estimacion_rin
@@ -157,9 +159,9 @@ KPIS = {
     ],
     "Reservas (MM USD)": [
         ("reservas_brutas", "Reservas Brutas", "mm", None),
-        ("netas_fmi", NETAS["netas_fmi"], "mm", None),
-        ("netas_ex_bopreal", NETAS["netas_ex_bopreal"], "mm", None),
-        ("netas_ex_bopreal_tesoro", NETAS["netas_ex_bopreal_tesoro"], "mm", None),
+        ("netas_fmi", "Reservas Netas (RIN)", "mm", None),
+        ("netas_ex_bopreal", "RIN 2 (RIN-BOPREALES)", "mm", None),
+        ("netas_ex_bopreal_tesoro", "RIN 3 (RIN 2 - Dep. Tesoro)", "mm", None),
     ],
 }
 
@@ -178,7 +180,7 @@ def kpis(base: pd.DataFrame, estimado: dict | None = None) -> list[dict]:
             dif = (lambda a, b: a / b - 1) if relativa else (lambda a, b: a - b)
             out.append({
                 "id": col, "etiqueta": etiqueta, "tipo": tipo, "ayuda": ayuda,
-                "sentido": SENTIDO.get(col, "neutro"), "nota": NOTAS_NETAS.get(col),
+                "sentido": SENTIDO.get(col, "neutro"), "nota": NOTAS_NETAS.get(col, "").replace("RIN 1", "RIN") or None,
                 "fecha": f.strftime("%Y-%m-%d"), "valor": _num(v, 6),
                 "var_dia": _num(dif(v, s.iloc[-2]), 6) if len(s) > 1 else None,
                 "var_mes": _num(dif(v, v_mes), 6) if v_mes is not None else None,
@@ -191,14 +193,10 @@ def kpis(base: pd.DataFrame, estimado: dict | None = None) -> list[dict]:
     return grupos
 
 
-def factores_rin(hoy: pd.Timestamp, provincias: dict | None) -> list[dict]:
-    """Próximos vencimientos que pueden mover las reservas netas (bloque del Resumen).
-    De las provincias sólo hay total por año; los privados se suman con las obligaciones negociables."""
-    out = deuda_nacional.proximos_pagos(hoy)
-    if provincias:
-        out.append({"fecha": f"{provincias['anios'][0]}", "ambito": "provincial",
-                    "nombre": "Bonos internacionales", "total": provincias["total0"]})
-    return out
+def factores_rin(hoy: pd.Timestamp) -> list[dict]:
+    """Próximos vencimientos que pueden mover las reservas netas (bloque del Resumen), por fecha.
+    Los privados se suman con las obligaciones negociables."""
+    return sorted(deuda_nacional.proximos_pagos(hoy) + bonos_provinciales.proximos_pagos(hoy), key=lambda x: x["fecha"])
 
 
 def tabla_dolares(base: pd.DataFrame) -> list[dict]:
@@ -269,9 +267,10 @@ def armar_datos() -> dict:
         "estimado": estimado,
         "deuda": deuda_nacional.para_tablero(hoy),
         "provincias": provincias,
-        "factores_rin": factores_rin(hoy, provincias),
+        "factores_rin": factores_rin(hoy),
         "tabla_dolares": tabla_dolares(base),
         "tc": serie_columnar(base, list(DOLARES) + ["banda_inferior", "banda_superior"], 2),
+        "bandas": bandas.para_tablero(hoy),
         "brechas": serie_columnar(base, list(BRECHAS), 5),
         "reservas": serie_columnar(base, ["reservas_brutas"] + list(NETAS), 1),
         "waterfall_mes": waterfall_mensual(base),

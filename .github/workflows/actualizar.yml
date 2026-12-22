@@ -68,6 +68,11 @@ jobs:
         continue-on-error: true
         run: python deuda_provincial.py --bajar
 
+      # IPC, REM y bandas publicadas: si algo falla, el tablero sigue con la última proyección
+      - name: Proyectar la banda cambiaria (BCRA)
+        continue-on-error: true
+        run: python bandas.py
+
       - name: Armar tablero
         run: python tablero.py
 

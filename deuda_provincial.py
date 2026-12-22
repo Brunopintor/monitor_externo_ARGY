@@ -8,7 +8,8 @@ argentina.gob.ar/economia/sechacienda/coordinacion-fiscal-provincial/deuda-publi
   - /evolucion-de-servicios  Excel trimestral: servicios devengados acumulados del año, en millones de pesos.
 
 Los dos Excel incluyen deuda en todas las monedas y no las separan; el calendario en moneda extranjera
-sale sólo del PDF, y es anual: la fuente no publica las fechas de pago de cada bono.
+sale sólo del PDF, y es anual. Las fechas de pago de cada bono están en bonos_provinciales.py, que se controla
+contra ese total anual.
 Los pesos se pasan a dólares con el A3500: el stock, al del cierre del trimestre; los servicios, al
 promedio de lo que va del año.
 
@@ -31,6 +32,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import bonos_provinciales
 from deuda_nacional import WEB, _get
 
 DATA = Path(__file__).parent / "data"
@@ -255,6 +257,9 @@ def bajar(forzar: bool = False) -> list[str]:
             print(f"AVISO deuda provincial, {clave}: {e}")
     if cambios:
         JSON.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    if {"perfil", "emisiones"} <= d.keys():
+        for x in bonos_provinciales.controlar(d):
+            print("AVISO cronogramas provinciales:", x)
     print("Deuda provincial:", "; ".join(cambios) if cambios else "sin novedades")
     return cambios
 
@@ -287,8 +292,14 @@ def para_tablero(hoy: pd.Timestamp, a3500: pd.Series) -> dict | None:
                       "v0": vence(k, 0), "v1": vence(k, 1), "servicios": r((v["capital"] + v["interes"]) / tc_serv),
                       "default": bool(p.get(k, {}).get("default"))})
     filas.sort(key=lambda f: -f["stock"])
+    calendario, proximo = bonos_provinciales.calendario(hoy), {}
+    for f, prov, _, _, _, total in calendario:
+        proximo.setdefault(prov, [f, total])
+    for f in filas:
+        f["proximo"] = proximo.get(f["provincia"])
     t = d["perfil"]["total"]
-    return {"anios": visibles, "series": series, "tabla": filas, "emisiones": d["emisiones"][::-1],
+    return {"anios": visibles, "series": series, "tabla": filas, "emisiones": d["emisiones"][::-1], "calendario": calendario,
+            "hoy": f"{hoy:%Y-%m-%d}",
             "total0": r(t["anios"][i0]), "total1": r(t["anios"][i0 + 1]), "stock_externo": r(t["stock"]),
             "stock_total": r(sum(f["stock"] for f in filas)), "mayor": max(p, key=lambda k: p[k]["anios"][i0]),
             "mayor0": r(max(x["anios"][i0] for x in p.values())),

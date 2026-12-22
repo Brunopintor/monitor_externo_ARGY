@@ -158,11 +158,12 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 #tabla-deuda th:nth-child(2), #tabla-deuda td:nth-child(2) { text-align: left; }
 #tabla-prov td, #tabla-emi td { vertical-align: top; }
 #tabla-prov th { vertical-align: bottom; }
+#tabla-cal-prov th:nth-child(-n+3), #tabla-cal-prov td:nth-child(-n+3) { text-align: left; }
 #tabla-emi td:nth-child(n+2) { white-space: nowrap; }
 #tabla-prov .def { color: var(--malo-txt); font-size: 11px; }
 #provincias h2 { margin-top: 40px; }
-#tabla-deuda tr.nuevo-dia td { border-top: 1px solid var(--axis); }
-#tabla-deuda td:first-child { white-space: nowrap; }
+#tabla-deuda tr.nuevo-dia td, #tabla-cal-prov tr.nuevo-dia td { border-top: 1px solid var(--axis); }
+#tabla-deuda td:first-child, #tabla-cal-prov td:first-child { white-space: nowrap; }
 .kpis.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; }
 @media (max-width: 960px) { .kpis.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .kpi.bueno { background: var(--bueno-fondo); border-color: var(--bueno-borde); }
@@ -234,6 +235,7 @@ footer a { color: var(--ink-2); }
   .franja .radar { right: 0; width: 100%; opacity: .5; }
   .franja .radar > circle { display: none; }
   #tabla-prov th:nth-child(3), #tabla-prov td:nth-child(3), #tabla-prov th:nth-child(n+5), #tabla-prov td:nth-child(n+5),
+  #tabla-cal-prov th:nth-child(4), #tabla-cal-prov td:nth-child(4), #tabla-cal-prov th:nth-child(5), #tabla-cal-prov td:nth-child(5),
   #tabla-emi th:nth-child(n+5), #tabla-emi td:nth-child(n+5) { display: none; }
   #tabla-deuda th:nth-child(3), #tabla-deuda td:nth-child(3), #tabla-deuda th:nth-child(4), #tabla-deuda td:nth-child(4) { display: none; }
   .kpi .val { font-size: 22px; }
@@ -289,10 +291,11 @@ footer a { color: var(--ink-2); }
     <div class="con-tabla">
       <div>
         <div class="cab">
-          <h3>Pesos por dólar <span class="nota">· banda cambiaria sombreada</span></h3>
+          <h3>Pesos por dólar <span class="nota">· banda cambiaria sombreada; punteada y más clara, la proyectada</span></h3>
           <div class="controles" data-grafico="tc"><label><input type="checkbox" id="tc-log"> Escala log</label></div>
         </div>
         <div class="grafico" id="g-tc" role="img" aria-label="Evolución de los tipos de cambio y la banda cambiaria"></div>
+        <p class="nota-graf" id="nota-tc"></p>
       </div>
       <div class="tabla-dolares">
         <table id="tabla-dolares">
@@ -380,6 +383,14 @@ footer a { color: var(--ink-2); }
     <div class="cab"><h3>Vencimientos en moneda extranjera por provincia <span class="nota">· bonos internacionales, capital e interés · por año</span></h3></div>
     <div class="grafico" id="g-prov" role="img" aria-label="Vencimientos de bonos internacionales provinciales por año"></div>
     <p class="nota-graf" id="nota-prov"></p>
+  </div>
+  <div class="tarjeta" style="margin-top:16px">
+    <div class="cab"><h3>Próximos pagos de las provincias <span class="nota">· bonos internacionales · millones de USD</span></h3>
+      <div class="controles" id="ctl-cal-prov"></div></div>
+    <div class="tabla-scroll"><table id="tabla-cal-prov">
+      <thead><tr><th>Fecha</th><th>Provincia</th><th>Bono</th><th>Capital</th><th>Interés</th><th>Total</th></tr></thead><tbody></tbody>
+    </table></div>
+    <p class="nota-graf" id="nota-cal-prov"></p>
   </div>
   <div class="dos" style="margin-top:16px">
     <div class="tarjeta">
@@ -494,7 +505,7 @@ function resumen() {
   if (res) {
     const e = res.items.filter((k) => k.estimado).slice(0, 2);
     const est = e.length ? `Estimado al ${fCorta(e[0].estimado.fecha)}: ${e.map((k) => `${k.etiqueta} ${F.mm(k.estimado.valor)}`).join(", ")}. ` : "";
-    partes.push(armar(res, "--s3", est + D.nota_rin, ver("reservas", "Ver reservas")));
+    partes.push(armar(res, "--s3", est.trim(), ver("reservas", "Ver reservas")));
   }
   if (mon) partes.push(armar(mon, "--s2", mon.items.some((k) => k.id === "usd_emergentes")
     ? "Monedas emergentes: índice del dólar de la Reserva Federal. Si sube, esas monedas se debilitan." : "", ""));
@@ -545,7 +556,7 @@ function tooltipEje(fmtValor) {
     formatter: (ps) => {
       if (!ps.length) return "";
       const fecha = fLarga(aFecha(ps[0].value[0]));
-      let html = `<div style="font-weight:600;margin-bottom:4px">${fecha}</div>`, banda = null;
+      let html = `<div style="font-weight:600;margin-bottom:4px">${fecha}</div>`, banda = null, proy = false;
       const oficiales = new Set(ps.filter((p) => !String(p.seriesId).endsWith("_est")).map((p) => p.seriesName));
       for (const p of ps) {
         if (String(p.seriesId).endsWith("_est")) {
@@ -553,12 +564,14 @@ function tooltipEje(fmtValor) {
           html += `<div style="display:flex;justify-content:space-between;gap:16px"><span>${p.marker}${p.seriesName} <i style="color:${T.muted}">(estimado)</i></span><b>${fmtValor(p.value[1])}</b></div>`;
           continue;
         }
+        if (p.seriesId === "bandap_inf") { proy = true; banda = banda || {}; banda.inf = p.value[1]; continue; }
+        if (p.seriesId === "bandap_sup") { banda = banda || {}; banda.sup = p.value[2]; continue; }
         if (p.seriesId === "banda_inf") { banda = banda || {}; banda.inf = p.value[1]; continue; }
         if (p.seriesId === "banda_sup") { banda = banda || {}; banda.sup = p.value[2]; continue; }
         html += `<div style="display:flex;justify-content:space-between;gap:16px"><span>${p.marker}${p.seriesName}</span><b>${fmtValor(p.value[1])}</b></div>`;
       }
       if (banda && banda.inf != null)
-        html += `<div style="display:flex;justify-content:space-between;gap:16px;color:${T.ink2}"><span>Banda</span><span>${fmtValor(banda.inf)} – ${fmtValor(banda.sup)}</span></div>`;
+        html += `<div style="display:flex;justify-content:space-between;gap:16px;color:${T.ink2}"><span>Banda${proy ? " proyectada" : ""}</span><span>${fmtValor(banda.inf)} – ${fmtValor(banda.sup)}</span></div>`;
       return html;
     },
   };
@@ -597,7 +610,7 @@ function linea(id, nombre, data, extra = {}) {
 
 // ---------- Selector de período por gráfico ----------
 const PERIODOS = [["1M", 1], ["3M", 3], ["6M", 6], ["1A", 12], ["4A", 48], ["Todo", null]];
-function controlesPeriodo(nombre, ultimaFecha, inicial) {
+function controlesPeriodo(nombre, ultimaFecha, inicial, proyectadoHasta) {
   const cont = document.querySelector(`.controles[data-grafico="${nombre}"]`);
   const extras = [...cont.children].filter((e) => e.tagName !== "BUTTON");   // al redibujar no se duplican los botones
   cont.innerHTML = "";
@@ -606,7 +619,9 @@ function controlesPeriodo(nombre, ultimaFecha, inicial) {
     if (!g) return;
     if (meses == null) { g.dispatchAction({ type: "dataZoom", start: 0, end: 100 }); return; }
     const fin = aFecha(ultimaFecha), ini = new Date(fin); ini.setMonth(ini.getMonth() - meses);
-    g.dispatchAction({ type: "dataZoom", startValue: ini.getTime(), endValue: fin.getTime() });
+    // Lo proyectado se ve desde 1 año; en los períodos cortos taparía el detalle
+    const hasta = proyectadoHasta && meses >= 12 ? aFecha(proyectadoHasta) : fin;
+    g.dispatchAction({ type: "dataZoom", startValue: ini.getTime(), endValue: hasta.getTime() });
   };
   for (const [etq, meses] of PERIODOS) {
     const b = document.createElement("button");
@@ -620,13 +635,13 @@ function controlesPeriodo(nombre, ultimaFecha, inicial) {
   return () => aplicar(PERIODOS.find((p) => p[0] === estado[nombre])[1]);
 }
 const estado = {};
-function iniciar(nombre, el, opt, ultimaFecha, periodoInicial) {
+function iniciar(nombre, el, opt, ultimaFecha, periodoInicial, proyectadoHasta) {
   if (graficos[nombre]) graficos[nombre].dispose();
   const g = echarts.init(document.getElementById(el), null, { renderer: "canvas" });
   g.setOption(opt);
   graficos[nombre] = g;
   if (ultimaFecha) {
-    const aplicar = controlesPeriodo(nombre, ultimaFecha, periodoInicial);
+    const aplicar = controlesPeriodo(nombre, ultimaFecha, periodoInicial, proyectadoHasta);
     aplicar();
   }
   return g;
@@ -644,11 +659,24 @@ function graficoTC() {
     const a = tc.banda_inferior[i], b = tc.banda_superior[i];
     if (a != null && b != null) { inf.push([tc.fechas[i], a]); sup.push([tc.fechas[i], b - a, b]); }
   }
+  const B = D.bandas, proy = B ? B.proyectada : [];
+  for (const [f, a, b] of B ? B.publicada : []) if (f > tc.fechas[tc.fechas.length - 1]) { inf.push([f, a]); sup.push([f, b - a, b]); }
   const estiloBanda = { width: 1, type: [4, 3], color: T.muted };
   series.push({ id: "banda_inf", name: "Banda cambiaria", type: "line", data: inf, stack: "banda", showSymbol: false,
                 lineStyle: estiloBanda, itemStyle: { color: T.muted }, z: 1 });
   series.push({ id: "banda_sup", name: "Banda cambiaria", type: "line", data: sup, stack: "banda", showSymbol: false,
                 lineStyle: estiloBanda, itemStyle: { color: T.muted }, areaStyle: { color: T.banda }, z: 1 });
+  if (proy.length) {
+    const estilo = { width: 1.5, type: [2, 4], color: T.muted }, une = inf.length ? [[inf[inf.length - 1][0], inf[inf.length - 1][1], sup[sup.length - 1][2]]] : [];
+    const pts = une.concat(proy);
+    series.push({ id: "bandap_inf", name: "Banda cambiaria", type: "line", data: pts.map(([f, a]) => [f, a]), stack: "bandap", showSymbol: false,
+                  lineStyle: estilo, itemStyle: { color: T.muted }, z: 1 });
+    series.push({ id: "bandap_sup", name: "Banda cambiaria", type: "line", data: pts.map(([f, a, b]) => [f, b - a, b]), stack: "bandap", showSymbol: false,
+                  lineStyle: estilo, itemStyle: { color: T.muted }, areaStyle: { color: T.banda, opacity: 0.5 }, z: 1 });
+    const mesTxt = (m) => `${MESES[+m.slice(5) - 1]} ${m.slice(2, 4)}`, u = proy[proy.length - 1];
+    document.getElementById("nota-tc").textContent = `Banda proyectada al ${fLarga(aFecha(u[0]))}: ${nf(0).format(u[1])} – ${nf(0).format(u[2])}. `
+      + `Cada mes se mueve con la inflación de dos meses antes: IPC del INDEC hasta ${mesTxt(B.ultimo_ipc)} y después la mediana del REM del BCRA (${mesTxt(B.rem)}).`;
+  }
   for (const id of Object.keys(COLOR).filter((k) => k in tc && !k.startsWith("banda")))
     series.push(linea(id, E[id], pares(tc, id)));
   const sel = {};
@@ -661,7 +689,7 @@ function graficoTC() {
   opt.yAxis.logBase = 10;
   opt.tooltip = tooltipEje((v) => nf(2).format(v));
   opt.series = series;
-  iniciar("tc", "g-tc", opt, ultima(tc), "4A");
+  iniciar("tc", "g-tc", opt, ultima(tc), "4A", proy.length ? proy[proy.length - 1][0] : null);
 }
 
 // ---------- Gráfico 2: brechas ----------
@@ -891,7 +919,9 @@ function tablaDeuda() {
 // ---------- Deuda provincial ----------
 const cajaDeuda = (etq, fecha, val, detalle) => `<div class="kpi"><div class="etq"><span>${etq}</span><span class="fecha">${fecha}</span></div>
   <div class="val">${val}</div><div class="ayuda">${detalle}</div></div>`;
+const estadoProv = { ventana: 0 };
 function deudaProvincial() {
+  calendarioProvincial();
   const p = D.provincias, mm = (x) => nf(0).format(x), [a0, a1] = p.anios;
   const pct = (x) => nf(0).format(x * 100) + " %";
   document.getElementById("kpis-prov").innerHTML =
@@ -909,13 +939,13 @@ function deudaProvincial() {
   iniciar("prov", "g-prov", o);
   const enDefault = p.tabla.filter((f) => f.default).map((f) => f.provincia);
   document.getElementById("nota-prov").textContent =
-    `Bonos vigentes y emisiones hasta ${p.emisiones[0].emision.replace("-", " ")}. ${enDefault.length ? enDefault.join(" y ") + " está en default y no figura con pagos previstos. " : ""}El informe es del ${fLarga(aFecha(p.f_pdf))} y publica los pagos por año, sin las fechas.`;
+    `Bonos vigentes y emisiones hasta ${p.emisiones[0].emision.replace("-", " ")}. ${enDefault.length ? enDefault.join(" y ") + " está en default y no figura con pagos previstos. " : ""}El informe es del ${fLarga(aFecha(p.f_pdf))}.`;
 
   const s = aFecha(p.f_servicios), n = (x) => x >= 0.5 ? mm(x) : "–";
   document.querySelector("#tabla-prov thead").innerHTML = `<tr><th>Provincia</th><th>Deuda total</th><th>Bonos internac.</th>
     <th>Vence ${a0}</th><th>Vence ${a1}</th><th>Servicios ene–${MESES[s.getMonth()]} ${String(s.getFullYear()).slice(2)}</th></tr>`;
   document.querySelector("#tabla-prov tbody").innerHTML = p.tabla.map((f) => `<tr>
-    <td>${f.provincia}${f.default ? ' <span class="def">en default</span>' : ""}</td><td>${n(f.stock)}</td><td>${n(f.externa)}</td>
+    <td>${f.provincia}${f.default ? ' <span class="def">en default</span>' : ""}${f.proximo ? `<span class="fecha">próximo: ${fCorta(f.proximo[0])}, ${mm(f.proximo[1])}</span>` : ""}</td><td>${n(f.stock)}</td><td>${n(f.externa)}</td>
     <td><b>${n(f.v0)}</b></td><td>${n(f.v1)}</td><td>${n(f.servicios)}</td></tr>`).join("");
   const mayores = p.tabla.filter((f) => f.externa > f.stock + 1).map((f) => f.provincia);
   document.getElementById("nota-tabla-prov").textContent =
@@ -923,6 +953,22 @@ function deudaProvincial() {
   document.querySelector("#tabla-emi tbody").innerHTML = p.emisiones.map((e) => `<tr>
     <td>${e.bono}<span class="fecha">${e.amortizacion}</span></td><td>${e.emision.replace("-", " ")}</td><td>${mm(e.monto)}</td>
     <td>${nf(2).format(e.cupon)} %</td><td>${nf(2).format(e.tir)} %</td><td>${e.vencimiento.replace("-", " ")}</td></tr>`).join("");
+}
+
+const VENTANAS_PROV = [["3 meses", 3], ["6 meses", 6], ["12 meses", 12]];
+function calendarioProvincial() {
+  const p = D.provincias, [etq, meses] = VENTANAS_PROV[estadoProv.ventana], fin = aFecha(p.hoy), n = (x) => x ? nf(1).format(x) : "–";
+  fin.setMonth(fin.getMonth() + meses);
+  botones("ctl-cal-prov", VENTANAS_PROV.map((w) => w[0]), estadoProv.ventana, (i) => { estadoProv.ventana = i; calendarioProvincial(); });
+  const filas = p.calendario.filter((f) => aFecha(f[0]) <= fin);
+  let previa = "";
+  document.querySelector("#tabla-cal-prov tbody").innerHTML = filas.map(([f, prov, bono, cap, int, tot]) => {
+    const nueva = f !== previa; previa = f;
+    return `<tr class="${nueva ? "nuevo-dia" : ""}"><td>${nueva ? fLarga(aFecha(f)) : ""}</td><td>${prov}</td><td>${bono}</td>
+      <td>${n(cap)}</td><td>${n(int)}</td><td><b>${n(tot)}</b></td></tr>`;
+  }).join("") || `<tr><td colspan="6">Sin pagos en los próximos ${etq}.</td></tr>`;
+  document.getElementById("nota-cal-prov").textContent = `Suman ${nf(0).format(filas.reduce((s, f) => s + f[5], 0))} en ${etq}. `
+    + "Si la fecha cae en día no hábil, se paga el siguiente. En Entre Ríos y Chubut descuenta los bonos ya recomprados, que el informe anual todavía incluye.";
 }
 
 // ---------- Pestañas ----------
