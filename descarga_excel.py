@@ -64,8 +64,8 @@ HOJA_RESERVAS = [
 _F_NOMBRE = Font(name=FUENTE_LETRA, bold=True, size=10, color="FFFFFF")
 _F_UNIDAD = Font(name=FUENTE_LETRA, italic=True, size=9, color="52514E")
 _F_DATO = Font(name=FUENTE_LETRA, size=10)
-_RELLENO_NOMBRE = PatternFill("solid", fgColor="1C5CAB")
-_RELLENO_UNIDAD = PatternFill("solid", fgColor="EEF4FC")
+_RELLENO_NOMBRE = PatternFill("solid", fgColor="004C94")
+_RELLENO_UNIDAD = PatternFill("solid", fgColor="E8F1FA")
 _BORDE = Border(bottom=Side(style="thin", color="C3C2B7"))
 _AJUSTE = Alignment(wrap_text=True, vertical="center", horizontal="center")
 

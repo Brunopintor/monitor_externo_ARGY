@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radar Externo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23004c94'/%3E%3Cg fill='none' stroke='%2300d4c6' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='10'/%3E%3Ccircle cx='16' cy='16' r='5'/%3E%3Cpath d='M16 16 23 9'/%3E%3C/g%3E%3Ccircle cx='21' cy='20' r='2.6' fill='%23f5b31b'/%3E%3C/svg%3E">
 <meta name="author" content="Bruno Pintor">
 <meta name="description" content="Radar Externo: tablero diario de tipos de cambio, brechas, banda cambiaria, reservas internacionales y deuda en moneda extranjera de la Argentina.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,61 +18,72 @@
 -->
 <style>
 :root {
+  /* Paleta base (Bruno, 22/12/2026): 1DBD8E 2D3F54 52647A 73CC80 004C94 006ECF 3C93FA 00D4C6 0FA69D 028183,
+     más naranja EE6C22, amarillo F5B31B y rojo D63F5C. El orden s1…s7 está verificado para daltonismo:
+     no cambiarlo sin volver a medir la separación entre colores contiguos. */
   color-scheme: light;
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #898781;
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
-  --border: rgba(11,11,11,0.10);
-  --wash: rgba(11,11,11,0.05);
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
-  --s5: #e87ba4; --s6: #008300; --s7: #6250d6;
-  --sube: #1baf7a; --baja: #e34948;
-  --banda: rgba(82,81,78,0.10);
-  --franja: #14365f; --franja-ink: #ffffff; --franja-ink-2: rgba(255,255,255,0.76); --franja-borde: rgba(255,255,255,0.28);
-  --sombra: 0 1px 2px rgba(20,54,95,0.05), 0 3px 10px rgba(20,54,95,0.05);
-  --bueno-fondo: #eef8ee; --bueno-borde: rgba(12,163,12,0.40); --bueno-txt: #006300;
-  --malo-fondo: #fcefef; --malo-borde: rgba(208,59,59,0.40); --malo-txt: #b02a2a;
+  --page: #f1f5f9;
+  --surface: #ffffff;
+  --ink: #1f2e40;
+  --ink-2: #52647a;
+  --muted: #6b7d92;
+  --grid: #dfe7ef;
+  --axis: #b9c6d4;
+  --border: rgba(45,63,84,0.14);
+  --wash: rgba(0,110,207,0.07);
+  --s1: #006ecf; --s2: #ee6c22; --s3: #028183; --s4: #f5b31b;
+  --s5: #d63f5c; --s6: #3c93fa; --s7: #73cc80;
+  --sube: #1dbd8e; --baja: #d63f5c;
+  --banda: rgba(82,100,122,0.12);
+  --franja-fondo: linear-gradient(100deg, #2d3f54 0%, #004c94 42%, #0062b8 68%, #028183 100%);
+  --franja-ink: #ffffff; --franja-ink-2: rgba(255,255,255,0.84); --franja-borde: rgba(255,255,255,0.38);
+  --sombra: 0 1px 2px rgba(45,63,84,0.06), 0 4px 14px rgba(45,63,84,0.07);
+  --bueno-fondo: #e9f8f3; --bueno-borde: rgba(29,189,142,0.55); --bueno-txt: #0b7a5b;
+  --malo-fondo: #fdefef; --malo-borde: rgba(214,63,92,0.42); --malo-txt: #b4303f;
   --font: "Aptos", "Inter", "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
-    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.06);
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
-    --s5: #d55181; --s6: #0ca30c; --s7: #9085e9;
-    --sube: #199e70; --baja: #e66767; --banda: rgba(195,194,183,0.10);
-    --franja: #12263f; --sombra: none; --bueno-fondo: rgba(12,163,12,0.12); --bueno-borde: rgba(12,163,12,0.45); --bueno-txt: #3fbf3f;
-    --malo-fondo: rgba(208,59,59,0.14); --malo-borde: rgba(230,103,103,0.50); --malo-txt: #e66767;
+  color-scheme: dark;
+  --page: #121c28; --surface: #1b2838; --ink: #eef3f8; --ink-2: #b9c6d4; --muted: #8799ad;
+  --grid: #2a3a4d; --axis: #3f536a; --border: rgba(255,255,255,0.11); --wash: rgba(60,147,250,0.14);
+  --s1: #3c93fa; --s2: #f07f3c; --s3: #0fa69d; --s4: #f0b429;
+  --s5: #e05572; --s6: #8fa3ba; --s7: #73cc80;
+  --sube: #1dbd8e; --baja: #e05572; --banda: rgba(143,163,186,0.14);
+  --franja-fondo: linear-gradient(100deg, #1c2938 0%, #003a72 42%, #004c94 68%, #026466 100%);
+  --sombra: none;
+  --bueno-fondo: rgba(29,189,142,0.13); --bueno-borde: rgba(29,189,142,0.45); --bueno-txt: #45d6ab;
+  --malo-fondo: rgba(224,85,114,0.14); --malo-borde: rgba(224,85,114,0.50); --malo-txt: #f58ca0;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
-  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.06);
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
-  --s5: #d55181; --s6: #0ca30c; --s7: #9085e9;
-  --sube: #199e70; --baja: #e66767; --banda: rgba(195,194,183,0.10);
-  --franja: #12263f; --sombra: none; --bueno-fondo: rgba(12,163,12,0.12); --bueno-borde: rgba(12,163,12,0.45); --bueno-txt: #3fbf3f;
-  --malo-fondo: rgba(208,59,59,0.14); --malo-borde: rgba(230,103,103,0.50); --malo-txt: #e66767;
+  --page: #121c28; --surface: #1b2838; --ink: #eef3f8; --ink-2: #b9c6d4; --muted: #8799ad;
+  --grid: #2a3a4d; --axis: #3f536a; --border: rgba(255,255,255,0.11); --wash: rgba(60,147,250,0.14);
+  --s1: #3c93fa; --s2: #f07f3c; --s3: #0fa69d; --s4: #f0b429;
+  --s5: #e05572; --s6: #8fa3ba; --s7: #73cc80;
+  --sube: #1dbd8e; --baja: #e05572; --banda: rgba(143,163,186,0.14);
+  --franja-fondo: linear-gradient(100deg, #1c2938 0%, #003a72 42%, #004c94 68%, #026466 100%);
+  --sombra: none;
+  --bueno-fondo: rgba(29,189,142,0.13); --bueno-borde: rgba(29,189,142,0.45); --bueno-txt: #45d6ab;
+  --malo-fondo: rgba(224,85,114,0.14); --malo-borde: rgba(224,85,114,0.50); --malo-txt: #f58ca0;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+html { background: var(--page); overflow-x: clip; }
 body {
-  background: var(--page); color: var(--ink);
+  position: relative; z-index: 0; background: var(--page); color: var(--ink);
   font-family: var(--font); font-size: 15px; line-height: 1.45;
   -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
 .contenedor { max-width: 1240px; margin: 0 auto; padding: 0 24px 48px; }
-/* Franja del encabezado: el color llega a los bordes de la pantalla */
-.franja { background: var(--franja); color: var(--franja-ink); padding-top: 26px; margin-bottom: 24px;
-          box-shadow: 0 0 0 100vmax var(--franja); clip-path: inset(0 -100vmax); }
+/* Encabezado: el degradé llega a los bordes de la pantalla y el radar va detrás del texto */
+.franja { position: relative; color: var(--franja-ink); padding-top: 30px; margin-bottom: 26px; }
+.franja::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw;
+                  background: var(--franja-fondo); z-index: -2; }
+.franja .radar { position: absolute; right: 190px; bottom: 0; height: 100%; width: 460px; z-index: -1; pointer-events: none; }
 header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 24px; margin-bottom: 16px; }
-h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.1; margin: 0; }
+h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.1; margin: 0; }
 .bajada { color: var(--franja-ink-2); margin: 6px 0 0; }
 .actualizado a { color: var(--franja-ink); }
 .actualizado { color: var(--franja-ink-2); font-size: 13px; text-align: right; }
@@ -86,19 +98,28 @@ h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.015em; line-height: 1
 .descargas button:disabled { cursor: progress; opacity: .7; }
 /* Para el PDF: ancho fijo de escritorio, sin pestañas ni botones */
 body.modo-pdf .contenedor { width: 1240px; max-width: none; padding-top: 24px; }
-body.modo-pdf .franja { box-shadow: none; clip-path: none; border-radius: 12px; padding: 22px 24px 6px; }
+body.modo-pdf .franja { padding: 22px 24px 8px; background: var(--franja-fondo); border-radius: 12px; overflow: hidden; }
+body.modo-pdf .franja::before, body.modo-pdf .controles { display: none; }
+body.modo-pdf .franja .radar { z-index: 0; }
+body.modo-pdf .franja header { position: relative; z-index: 1; }
 body.modo-pdf .kpi, body.modo-pdf .tarjeta { box-shadow: none; }
 h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0 12px; }
 .panel > h2:first-child { margin-top: 0; }
 
 /* Pestañas */
-.pestanas { display: flex; gap: 4px; margin-left: -14px; overflow-x: auto; scrollbar-width: none; }
+.pestanas { display: flex; gap: 4px; margin-left: -4px; overflow-x: auto; scrollbar-width: none; }
 .pestanas button {
-  font: inherit; font-size: 15px; color: var(--franja-ink-2); background: transparent; border: 0;
-  border-bottom: 3px solid transparent; padding: 11px 14px 10px; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 15px; font-weight: 500; color: var(--franja-ink-2); background: transparent; border: 0;
+  border-top: 3px solid transparent; border-radius: 9px 9px 0 0; padding: 9px 18px 12px; cursor: pointer; white-space: nowrap;
 }
-.pestanas button:hover { color: var(--franja-ink); }
-.pestanas button[aria-selected="true"] { color: var(--franja-ink); font-weight: 600; border-bottom-color: var(--franja-ink); }
+.pestanas button:hover { color: var(--franja-ink); background: rgba(255,255,255,0.12); }
+.pestanas button[aria-selected="true"] { color: var(--ink); font-weight: 650; background: var(--page); border-top-color: var(--acento); }
+/* Color de cada sección */
+#resumen, #dolares, #tab-resumen, #tab-dolares { --acento: var(--s1); }
+#reservas, #tab-reservas { --acento: var(--s3); }
+#deuda, #tab-deuda { --acento: var(--s2); }
+.panel h2::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--acento);
+                    margin-right: 9px; vertical-align: 1px; }
 .panel[hidden] { display: none; }
 
 /* KPIs */
@@ -120,7 +141,7 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .kpi .etq .fecha { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .kpis.cuatro .etq .fecha { white-space: normal; text-align: right; }
 .kpi .val { font-size: 28px; font-weight: 650; line-height: 1.2; margin-top: 4px; letter-spacing: -0.02em; }
-.kpi .ayuda { color: var(--muted); font-size: 11.5px; margin-top: -2px; min-height: 0; }
+.kpi .ayuda { color: var(--muted); font-size: 11.5px; line-height: 1.4; margin-top: 3px; min-height: 0; }
 .kpi .vars { display: grid; gap: 1px; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .kpi .vars > span { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
 .kpi .vars span b { color: var(--muted); font-weight: 400; }
@@ -137,7 +158,10 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .var-malo { color: var(--malo-txt) !important; }
 .kpi .estimado { font-size: 12px; color: var(--ink-2); margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--axis); }
 .kpi .estimado b { font-weight: 600; color: var(--ink); }
-.kpi svg { display: block; width: 100%; height: 34px; margin-top: 8px; overflow: visible; }
+/* Lo más urgente de la pestaña Deuda, en color pleno */
+.kpi.destacado { background: linear-gradient(135deg, #c2500f, #b4303f); border-color: transparent; }
+.kpi.destacado .etq, .kpi.destacado .etq .fecha, .kpi.destacado .ayuda, .kpi.destacado .val { color: #ffffff; }
+.kpi .curva { height: 36px; margin-top: 8px; overflow: hidden; }
 
 /* Tarjetas de gráficos */
 .tarjeta { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px 10px; box-shadow: var(--sombra); }
@@ -151,7 +175,12 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
   border: 1px solid transparent; border-radius: 6px; padding: 3px 9px; cursor: pointer;
 }
 .controles button:hover { background: var(--wash); }
-.controles button[aria-pressed="true"] { color: var(--ink); border-color: var(--border); background: var(--wash); font-weight: 600; }
+.controles button[aria-pressed="true"] { color: var(--surface); background: var(--acento-boton, var(--s1)); font-weight: 600; }
+#reservas { --acento-boton: #028183; }
+#deuda { --acento-boton: #c2500f; }
+#dolares { --acento-boton: #006ecf; }
+.controles button[aria-pressed="true"] { color: #ffffff; }
+.controles input[type="checkbox"] { accent-color: var(--s1); }
 .controles label { font-size: 12.5px; color: var(--ink-2); margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .grafico { width: 100%; height: 420px; }
 .grafico.bajo { height: 360px; }
@@ -188,11 +217,13 @@ footer a { color: var(--ink-2); }
   .contenedor { padding: 0 16px 40px; }
   .franja { padding-top: 20px; }
   .tarjeta { padding: 14px 14px 8px; }
-  h1 { font-size: 26px; }
+  h1 { font-size: 30px; }
   .actualizado { text-align: left; }
   .descargas { justify-content: flex-start; }
-  .pestanas { margin-left: -9px; }
-  .pestanas button { padding: 11px 9px 10px; }
+  .pestanas { margin-left: 0; gap: 0; }
+  .pestanas button { padding: 9px 11px 11px; }
+  .franja .radar { right: 0; width: 100%; opacity: .5; }
+  .franja .radar > circle { display: none; }
   #tabla-deuda th:nth-child(3), #tabla-deuda td:nth-child(3), #tabla-deuda th:nth-child(4), #tabla-deuda td:nth-child(4) { display: none; }
   .kpi .val { font-size: 22px; }
   .grafico { height: 340px; }
@@ -203,6 +234,16 @@ footer a { color: var(--ink-2); }
 <body>
 <div class="contenedor">
   <div class="franja">
+  <svg class="radar" viewBox="0 0 460 180" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <path d="M230 180 L62 12 A238 238 0 0 1 230 -58 Z" fill="#00d4c6" opacity=".13"/>
+    <g fill="none" stroke="#00d4c6" stroke-width="1.5">
+      <circle cx="230" cy="180" r="55" opacity=".55"/><circle cx="230" cy="180" r="105" opacity=".42"/>
+      <circle cx="230" cy="180" r="155" opacity=".3"/><circle cx="230" cy="180" r="205" opacity=".2"/>
+      <path d="M230 180 L62 12" opacity=".75"/>
+    </g>
+    <circle cx="168" cy="74" r="5" fill="#f5b31b"/><circle cx="289" cy="93" r="6" fill="#ee6c22"/>
+    <circle cx="351" cy="84" r="4" fill="#73cc80"/><circle cx="196" cy="137" r="4" fill="#ffffff"/>
+  </svg>
   <header>
     <div>
       <h1>Radar Externo</h1>
@@ -385,15 +426,21 @@ const FMT_KPI = {
   banda:  { val: (v) => F.pct(v),            var: (v) => F.ppS(v) },
   mm:     { val: (v) => F.mm(v),             var: (v) => F.mmS(v) },
 };
-function spark(vals) {
+// Minicurva en canvas (no en SVG: html2canvas los corta en el PDF), al ancho real del box
+function spark(caja, vals, col) {
   const xs = vals.filter((v) => v != null);
-  if (xs.length < 2) return "";
-  const mn = Math.min(...xs), mx = Math.max(...xs), r = mx - mn || 1, W = 200, H = 34;
-  const pts = xs.map((v, i) => `${(i / (xs.length - 1) * W).toFixed(1)},${(H - 2 - (v - mn) / r * (H - 4)).toFixed(1)}`);
-  const ult = pts[pts.length - 1].split(",");
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-    <polyline points="${pts.join(" ")}" fill="none" stroke="${T.s1}" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-    <circle cx="${ult[0]}" cy="${ult[1]}" r="2.5" fill="${T.s1}"/></svg>`;
+  if (xs.length < 2) return;
+  const W = Math.max(80, caja.clientWidth), H = 36, k = Math.max(2, window.devicePixelRatio || 1);
+  const mn = Math.min(...xs), r = Math.max(...xs) - mn || 1;
+  const px = (i) => 1 + i / (xs.length - 1) * (W - 5), py = (v) => H - 4 - (v - mn) / r * (H - 8);
+  const c = document.createElement("canvas");
+  c.width = W * k; c.height = H * k; c.style.cssText = `display:block;width:${W}px;height:${H}px`;
+  c.setAttribute("aria-hidden", "true");
+  const g = c.getContext("2d");
+  g.scale(k, k); g.strokeStyle = g.fillStyle = col; g.lineWidth = 1.8; g.lineJoin = "round";
+  g.beginPath(); xs.forEach((v, i) => i ? g.lineTo(px(i), py(v)) : g.moveTo(px(i), py(v))); g.stroke();
+  g.beginPath(); g.arc(px(xs.length - 1), py(xs[xs.length - 1]), 2.8, 0, 7); g.fill();
+  caja.replaceChildren(c);
 }
 // "bueno" / "malo" / "" según el signo de la variación y el sentido de la variable
 // (el sentido de cada variable se configura en SENTIDO, en tablero.py)
@@ -405,11 +452,13 @@ function kpis() {
   const cont = document.getElementById("kpis");
   cont.innerHTML = "";
   // ancho de cada grupo en la grilla de 6 columnas: 1.º renglón entero; después, 2 + 4
-  const COLS = [6, 2, 4];
+  const COLS = [6, 2, 4], SERIE_GRUPO = ["s1", "s2", "s3"];   // color de cada grupo
+  const curvas = [];
   D.kpis.forEach((g, i) => {
     const sec = document.createElement("div");
     sec.className = "grupo";
     sec.style.setProperty("--cols", COLS[i] || 6);
+    sec.style.setProperty("--acento", `var(--${SERIE_GRUPO[i] || "s1"})`);
     sec.innerHTML = `<h2>${g.grupo}</h2><div class="kpis"></div>`;
     const grid = sec.querySelector(".kpis");
     const notas = [];
@@ -430,8 +479,9 @@ function kpis() {
         ${k.ayuda ? `<div class="ayuda">${k.ayuda}</div>` : ""}
         ${k.estimado ? `<div class="estimado" title="Último dato oficial más compras de divisas informadas por el BCRA (${F.mmS(k.estimado.compras)} MM); el resto, constante">Estimado al ${fCorta(k.estimado.fecha)}: <b>${f.val(k.estimado.valor)}</b></div>` : ""}
         <div class="vars"><span><b>Día</b>${v(k.var_dia, dec)}</span><span><b>Mes</b>${v(k.var_mes, 1)}</span></div>
-        ${spark(k.spark)}`;
+        <div class="curva"></div>`;
       grid.appendChild(el);
+      curvas.push([el.querySelector(".curva"), k.spark, T[SERIE_GRUPO[i]] || T.s1]);
     }
     if (notas.length) {
       const ul = document.createElement("ul");
@@ -441,6 +491,7 @@ function kpis() {
     }
     cont.appendChild(sec);
   });
+  for (const [caja, vals, col] of curvas) spark(caja, vals, col);
 }
 
 function tablaDolares() {
@@ -527,7 +578,7 @@ function linea(id, nombre, data, extra = {}) {
 const PERIODOS = [["1M", 1], ["3M", 3], ["6M", 6], ["1A", 12], ["4A", 48], ["Todo", null]];
 function controlesPeriodo(nombre, ultimaFecha, inicial) {
   const cont = document.querySelector(`.controles[data-grafico="${nombre}"]`);
-  const extras = [...cont.children];
+  const extras = [...cont.children].filter((e) => e.tagName !== "BUTTON");   // al redibujar no se duplican los botones
   cont.innerHTML = "";
   const aplicar = (meses) => {
     const g = graficos[nombre];
@@ -737,13 +788,13 @@ function botones(id, etiquetas, elegido, alElegir) {
 }
 function kpisDeuda() {
   const d = D.deuda, mm = (x) => nf(0).format(x);
-  const caja = (etq, fecha, val, detalle) => `<div class="kpi"><div class="etq"><span>${etq}</span><span class="fecha">${fecha}</span></div>
+  const caja = (etq, fecha, val, detalle, clase = "") => `<div class="kpi ${clase}"><div class="etq"><span>${etq}</span><span class="fecha">${fecha}</span></div>
     <div class="val">${val}</div><div class="ayuda">${detalle}</div></div>`;
   const v = (etq, w) => caja(etq, "hasta el " + fLarga(aFecha(w.hasta)), mm(w.total),
     `Capital ${mm(w.capital)} · interés ${mm(w.interes)}` + (w.intra >= 1 ? `<br>Con el BCRA y sector público: ${mm(w.intra)}` : ""));
   const g = d.grande, dias = g ? Math.round((aFecha(g.fecha) - aFecha(d.hoy)) / 864e5) : 0;
   document.getElementById("kpis-deuda").innerHTML =
-    (g ? caja("Próximo vencimiento grande", dias > 0 ? `en ${dias} días` : "hoy", mm(g.total), `${fLarga(aFecha(g.fecha))} · ${g.clase}`) : "")
+    (g ? caja("Próximo vencimiento grande", dias > 0 ? `en ${dias} días` : "hoy", mm(g.total), `${fLarga(aFecha(g.fecha))} · ${g.clase}`, "destacado") : "")
     + v("Próximos 30 días", d.d30) + v("Próximos 90 días", d.d90) + v("Próximos 12 meses", d.m12);
 }
 // Base común de los gráficos de barras apiladas por período
