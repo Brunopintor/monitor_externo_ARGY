@@ -1,15 +1,19 @@
 """
 Deuda de la Administración Central pagadera en moneda extranjera: vencimientos futuros y pagos pasados.
 
-Fuentes (Secretaría de Finanzas; las pasa Bruno):
-  - Base SIGADE trimestral (.mdb de Access, "Sin cod 2003-Para el Sitio basesigade AAAA-DD-MM"):
-    tabla de vencimientos por instrumento y día, desde el día siguiente al corte. -> FUTURO
-  - Boletín mensual (.xlsx), hoja A.5: pagos efectivos por mes desde 2019, por moneda de pago. -> PASADO
+Fuentes (Secretaría de Finanzas), que se bajan solas de su web:
+  - Base SIGADE TRIMESTRAL (.zip con un .mdb de Access): vencimientos por instrumento y día, desde
+    el día siguiente al corte. -> FUTURO.  argentina.gob.ar/economia/finanzas/datos-trimestrales-de-la-deuda
+  - Boletín MENSUAL (.xlsx): hoja A.5, pagos por mes desde 2019 -> PASADO; hoja A.4, deuda nueva
+    posterior al corte de la base.  argentina.gob.ar/economia/finanzas/datos-mensuales
 
-Uso, cada vez que haya archivos nuevos (sólo en Windows: usa el driver de Access):
-    python deuda_nacional.py --mdb "ruta.mdb" --boletin "ruta.xlsx"
+    python deuda_nacional.py --pendiente    # dice qué hay nuevo ("base", "boletin"), sin importar
+    python deuda_nacional.py --bajar        # importa sólo lo nuevo
+    python deuda_nacional.py --bajar --forzar          # reimporta lo último aunque ya esté
+    python deuda_nacional.py --mdb X.mdb --boletin Y.xlsx   # desde archivos propios
+
+La base se lee con el driver de Access en Windows y con mdbtools en Linux (GitHub Actions).
 Deja data/deuda_vencimientos.csv, data/deuda_pagos.csv y data/deuda_meta.json, que se versionan.
-La corrida diaria (Linux) sólo lee esos archivos con para_tablero().
 
 Criterios:
   - "En moneda extranjera" es por MONEDA DE PAGO. Quedan afuera pesos (ARP), CER (UCP) y dólar
@@ -22,16 +26,24 @@ Criterios:
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 import pandas as pd
+import requests
 
 DATA = Path(__file__).parent / "data"
 VENC, PAGOS, META = DATA / "deuda_vencimientos.csv", DATA / "deuda_pagos.csv", DATA / "deuda_meta.json"
+WEB = "https://www.argentina.gob.ar"
+PAGINAS_BASE = ["/economia/finanzas/datos-trimestrales-de-la-deuda"]
+PAGINAS_BOLETIN = ["/economia/finanzas/datos-mensuales", "/economia/finanzas/datos-mensuales-de-la-deuda"]
 PAGAN_EN_PESOS = {"ARP", "UCP", "DLK"}
 
 # clase -> etiqueta. El orden es el del apilado y fija el color en el tablero.
@@ -55,15 +67,80 @@ NOMBRE_TIPO = {"CLUB DE PARIS": "Club de París", "BILATERALES": "Préstamos bil
                "BIRF": "Banco Mundial (BIRF)", "AVALES": "Avales", "LETRAS EN GARANTÍA": "Letras en garantía"}
 
 
-# ------------------------------------------------------------------ importación (Windows)
-def _leer_access(mdb: Path, sql: str) -> pd.DataFrame:
+# ------------------------------------------------------------------ descarga
+def _get(url: str, timeout: int = 60) -> bytes:
+    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=timeout)
+    r.raise_for_status()
+    return r.content
+
+
+def _links(paginas: list[str], patron: str) -> list[str]:
+    """Links de las páginas que cumplen el patrón. Una página caída no impide usar las otras."""
+    out, error = [], None
+    for p in paginas:
+        try:
+            html = _get(WEB + p).decode("utf-8", "ignore")
+        except requests.RequestException as e:
+            error = e
+            continue
+        out += [h if h.startswith("http") else WEB + h for h in re.findall(r'href="([^"]+)"', html) if re.search(patron, h)]
+    if not out:
+        raise RuntimeError(f"no encontré links en {paginas}" + (f" ({error})" if error else ""))
+    return out
+
+
+def ultima_base() -> tuple[pd.Timestamp, str]:
+    """(corte, url). El nombre trae la fecha como AAAA-DD-MM: ..._basesigade_2026-30-06.zip"""
+    patron = r"basesigade[_-](\d{4})-(\d{2})-(\d{2})\.zip$"
+    c = []
+    for u in _links(PAGINAS_BASE, patron):
+        a, d, m = map(int, re.search(patron, u).groups())
+        c.append((pd.Timestamp(a, m, d), u))
+    return max(c)
+
+
+def ultimo_boletin() -> tuple[pd.Timestamp, str]:
+    """(mes, url): boletin_mensual_30_11_2026.xlsx"""
+    patron = r"boletin_mensual_(\d{2})_(\d{2})_(\d{4})\.xlsx$"
+    c = []
+    for u in _links(PAGINAS_BOLETIN, patron):
+        d, m, a = map(int, re.search(patron, u).groups())
+        c.append((pd.Timestamp(a, m, d), u))
+    f, u = max(c)
+    # hay páginas que enlazan a back.argentina.gob.ar, que no deja bajar
+    return f, u.replace("https://back.argentina.gob.ar", WEB)
+
+
+def pendientes(forzar: bool = False) -> dict:
+    """Lo publicado que es más nuevo que lo importado: {"base": (fecha, url), "boletin": (fecha, url)}"""
+    meta = json.loads(META.read_text(encoding="utf-8")) if META.exists() else {}
+    out = {}
+    for clave, buscar, tengo in (("base", ultima_base, meta.get("corte", "")), ("boletin", ultimo_boletin, meta.get("boletin", ""))):
+        f, u = buscar()
+        if forzar or f"{f:%Y-%m}" > tengo[:7]:
+            out[clave] = (f, u)
+    return out
+
+
+# ------------------------------------------------------------------ importación
+def _leer_access(mdb: Path, tabla: str) -> pd.DataFrame:
+    if sys.platform != "win32":
+        if not shutil.which("mdb-export"):
+            raise RuntimeError("falta mdbtools (sudo apt-get install mdbtools)")
+        r = subprocess.run(["mdb-export", "-D", "%Y-%m-%d", "-T", "%Y-%m-%d", str(mdb), tabla], capture_output=True, check=True)
+        d = pd.read_csv(io.BytesIO(r.stdout), encoding="utf-8")
+        for c in d.columns:
+            if c.startswith("Fecha"):
+                d[c] = pd.to_datetime(d[c])
+        return d
+
     import win32com.client as w
 
     con = w.Dispatch("ADODB.Connection")
     con.Open("Driver={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=" + str(mdb) + ";ReadOnly=1;")
     try:
         rs = w.Dispatch("ADODB.Recordset")
-        rs.Open(sql, con, 0, 1)
+        rs.Open(f"SELECT * FROM [{tabla}]", con, 0, 1)
         cols = [rs.Fields(i).Name for i in range(rs.Fields.Count)]
         datos = rs.GetRows()
         rs.Close()
@@ -81,12 +158,20 @@ def clasificar(tipo: str, op: str) -> str:
     return TIPO_A_CLASE[tipo]
 
 
-def importar(mdb: Path, boletin: Path, nota: str = "") -> None:
+def _guardar_meta(**k) -> dict:
+    meta = json.loads(META.read_text(encoding="utf-8")) if META.exists() else {}
+    meta.update(k)
+    meta.pop("nota", None)      # versión anterior: texto cargado a mano
+    META.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    return meta
+
+
+def importar_base(mdb: Path) -> None:
     with tempfile.TemporaryDirectory() as tmp:          # copia: Access deja un archivo de bloqueo al lado
         copia = Path(tmp) / "sigade.mdb"
         shutil.copy(mdb, copia)
-        v = _leer_access(copia, "SELECT * FROM [Vencimientos de la Deuda en Situación de Pago Normal]")
-        tc = _leer_access(copia, "SELECT * FROM [Tipos de Cambio]")
+        v = _leer_access(copia, "Vencimientos de la Deuda en Situación de Pago Normal")
+        tc = _leer_access(copia, "Tipos de Cambio")
     v = v.rename(columns={"BOLETIN": "tipo", "Nombre de la Operación": "instrumento", "Moneda de Origen": "moneda",
                           "Fecha de Servicio": "fecha", "Principal en Dólares": "capital",
                           "Interes en Dólares": "interes"})
@@ -95,24 +180,77 @@ def importar(mdb: Path, boletin: Path, nota: str = "") -> None:
     for c in ("capital", "interes"):
         v[c] = v[c].astype(float).fillna(0) / 1e6
     v["clase"] = [clasificar(t, o) for t, o in zip(v["tipo"], v["instrumento"])]
-    v = (v.groupby(["fecha", "clase", "tipo", "instrumento", "moneda"], as_index=False)[["capital", "interes"]].sum())
+    v = v.groupby(["fecha", "clase", "tipo", "instrumento", "moneda"], as_index=False)[["capital", "interes"]].sum()
     v = v[(v["capital"] + v["interes"]) > 0]
-    v.to_csv(VENC, index=False, float_format="%.4f", date_format="%Y-%m-%d")
-
-    p = _pagos_boletin(boletin)
-    p.to_csv(PAGOS, float_format="%.3f", date_format="%Y-%m-%d")
     corte = pd.Timestamp(tc["Fecha"].max())
-    META.write_text(json.dumps({"corte": f"{corte:%Y-%m-%d}", "boletin": f"{p.index.max():%Y-%m}", "nota": nota},
-                               ensure_ascii=False), encoding="utf-8")
-    print(f"OK: {len(v)} vencimientos (corte {corte:%d/%m/%Y}) y {len(p)} meses de pagos (hasta {p.index.max():%m/%Y})")
-    control(v, p)
+    if len(v) < 5000 or v["fecha"].min() <= corte or not 1e5 < v["capital"].sum() < 6e5:
+        raise ValueError(f"La base no parece correcta: {len(v)} pagos, {v['capital'].sum():,.0f} MM de capital, corte {corte:%d/%m/%Y}")
+    v.to_csv(VENC, index=False, float_format="%.4f", date_format="%Y-%m-%d", lineterminator="\n")
+    _guardar_meta(corte=f"{corte:%Y-%m-%d}")
+    print(f"OK base: {len(v)} vencimientos, corte {corte:%d/%m/%Y}")
+
+
+def importar_boletin(xlsx: Path) -> None:
+    p = _pagos_boletin(xlsx)
+    p.to_csv(PAGOS, float_format="%.3f", date_format="%Y-%m-%d", lineterminator="\n")
+    meta = _guardar_meta(boletin=f"{p.index.max():%Y-%m}")
+    n = deuda_nueva(xlsx, pd.Timestamp(meta["corte"])) if meta.get("corte") else 0.0
+    _guardar_meta(nueva=round(n))
+    print(f"OK boletín: pagos hasta {p.index.max():%m/%Y}; deuda nueva posterior a la base: {n:,.0f} MM")
+
+
+def deuda_nueva(xlsx: Path, corte: pd.Timestamp) -> float:
+    """Préstamos y bonos en moneda extranjera tomados después del corte de la base (hoja A.4, MM USD)."""
+    import openpyxl
+
+    filas = list(openpyxl.load_workbook(io.BytesIO(xlsx.read_bytes()), read_only=True, data_only=True)["A.4"].iter_rows(values_only=True))
+    enc = next(r for r in filas if sum(hasattr(c, "year") for c in r) > 12)
+    abrev = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+    def mes(c):                                  # los meses preliminares vienen como texto: "jul-26 (*)"
+        if hasattr(c, "year"):
+            return pd.Timestamp(c.year, c.month, 1)
+        m = re.match(r"([a-z]{3})\w*-(\d{2})\b", str(c or "").strip().lower())
+        return pd.Timestamp(2000 + int(m.group(2)), abrev.index(m.group(1)) + 1, 1) if m and m.group(1) in abrev else None
+    cols = [j for j, c in enumerate(enc) if mes(c) is not None and mes(c) > corte]
+    texto = lambda r: " ".join(str(x).strip() for x in r[:4] if isinstance(x, str))
+    ini = next(k for k, r in enumerate(filas) if texto(r).startswith("1 - Financiamiento"))
+    fin = next(k for k, r in enumerate(filas) if texto(r).startswith("2 - Amortizaciones"))
+    total = 0.0
+    for r in filas[ini + 1:fin]:
+        t = texto(r).upper()
+        # BONTE/U$S sin cupón es dólar linked (se paga en pesos): sólo cuentan los que tienen tasa o los "BONO ..."
+        bono = ("U$S" in t or "/EUR/" in t) and ("%" in t or t.startswith("BONO ")) and not t.startswith("LET")
+        if bono or t in ("PRÉSTAMOS ORGANISMOS INTERNACIONALES", "PRÉSTAMOS BILATERALES", "OTROS PRÉSTAMOS"):
+            total += sum(r[j] for j in cols if isinstance(r[j], (int, float)))
+    return total
+
+
+def bajar(forzar: bool = False) -> None:
+    nuevo = pendientes(forzar)
+    if not nuevo:
+        print("Deuda: no hay base ni boletín nuevos.")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        if "base" in nuevo:
+            f, u = nuevo["base"]
+            z = zipfile.ZipFile(io.BytesIO(_get(u, 180)))
+            mdb = Path(tmp) / "base.mdb"
+            mdb.write_bytes(z.read(next(n for n in z.namelist() if n.lower().endswith((".mdb", ".accdb")))))
+            importar_base(mdb)
+        # si cambió la base hay que recalcular la deuda nueva: se vuelve a leer el último boletín
+        f, u = nuevo.get("boletin") or ultimo_boletin()
+        xlsx = Path(tmp) / "boletin.xlsx"
+        xlsx.write_bytes(_get(u, 120))
+        importar_boletin(xlsx)
+    control(pd.read_csv(VENC, parse_dates=["fecha"]), pd.read_csv(PAGOS, parse_dates=["mes"], index_col="mes"))
 
 
 def _pagos_boletin(xlsx: Path) -> pd.DataFrame:
     """Hoja A.5: capital e interés pagados por mes en moneda extranjera (MM USD)."""
     import openpyxl
 
-    filas = list(openpyxl.load_workbook(xlsx, read_only=True, data_only=True)["A.5"].iter_rows(values_only=True))
+    filas = list(openpyxl.load_workbook(io.BytesIO(xlsx.read_bytes()), read_only=True, data_only=True)["A.5"].iter_rows(values_only=True))
     fechas = next(r for r in filas if sum(hasattr(c, "year") for c in r) > 12)
     cols = [j for j, c in enumerate(fechas) if hasattr(c, "year")]
     texto = lambda r: " ".join(str(x).strip() for x in r if isinstance(x, str)).upper()
@@ -209,7 +347,7 @@ def para_tablero(hoy: pd.Timestamp) -> dict | None:
     g = g[g["total"] >= 1].sort_values(["fecha", "total"], ascending=[True, False])
     tabla = [[f"{f:%Y-%m-%d}", n, c, r1(k), r1(i), r1(t)] for f, n, c, k, i, t in g.itertuples(index=False)]
 
-    return {"corte": meta["corte"], "boletin": meta["boletin"], "nota": meta.get("nota", ""), "hoy": f"{hoy:%Y-%m-%d}", "clases": CLASES,
+    return {"corte": meta["corte"], "boletin": meta["boletin"], "nueva": meta.get("nueva", 0), "hoy": f"{hoy:%Y-%m-%d}", "clases": CLASES,
             "d30": ventana(hoy + pd.Timedelta(days=30)), "d90": ventana(hoy + pd.Timedelta(days=90)),
             "m12": ventana(un_anio), "grande": grande, "mensual": bloque(pm, [f"{m:%Y-%m}" for m in meses]),
             "anual": bloque(pa, [str(a) for a in anios]), "hist": hist, "tabla": tabla}
@@ -217,8 +355,20 @@ def para_tablero(hoy: pd.Timestamp) -> dict | None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--mdb", required=True, type=Path)
-    ap.add_argument("--boletin", required=True, type=Path)
-    ap.add_argument("--nota", default="", help="deuda posterior al corte que la base no incluye (va bajo el gráfico)")
+    ap.add_argument("--bajar", action="store_true", help="baja e importa lo que haya de nuevo")
+    ap.add_argument("--forzar", action="store_true", help="con --bajar o --pendiente: aunque ya esté importado")
+    ap.add_argument("--pendiente", action="store_true", help="sólo informa qué hay nuevo")
+    ap.add_argument("--mdb", type=Path)
+    ap.add_argument("--boletin", type=Path)
     a = ap.parse_args()
-    importar(a.mdb, a.boletin, a.nota)
+    if a.pendiente:
+        print(" ".join(pendientes(a.forzar)))
+    elif a.bajar:
+        bajar(a.forzar)
+    elif a.mdb or a.boletin:
+        if a.mdb:
+            importar_base(a.mdb)
+        if a.boletin:
+            importar_boletin(a.boletin)
+    else:
+        ap.print_help()

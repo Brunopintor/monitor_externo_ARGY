@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "17 22 * * 1-5"   # 19:17 ART; a la hora en punto GitHub suele atrasarse
   workflow_dispatch:
+    inputs:
+      forzar_deuda:
+        description: "Volver a importar la base de deuda aunque no haya una nueva"
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # commitear data/ y docs/
@@ -47,6 +52,17 @@ jobs:
 
       - name: Actualizar base (BCRA, paralelos, DXY, pasivos automáticos, reservas netas)
         run: python actualizar_base.py
+
+      # Base trimestral y boletín mensual de la Secretaría de Finanzas: sólo se importa si hay algo nuevo.
+      # Si la web no responde o cambia el formato, se avisa y el tablero sigue con lo último importado.
+      - name: Actualizar deuda (Secretaría de Finanzas)
+        continue-on-error: true
+        run: |
+          FORZAR="${{ inputs.forzar_deuda && '--forzar' || '' }}"
+          NUEVO=$(python deuda_nacional.py --pendiente $FORZAR)
+          echo "Novedades de deuda: ${NUEVO:-ninguna}"
+          if [[ "$NUEVO" == *base* ]]; then sudo apt-get install -y -qq mdbtools > /dev/null; fi
+          if [[ -n "$NUEVO" ]]; then python deuda_nacional.py --bajar $FORZAR; fi
 
       - name: Armar tablero
         run: python tablero.py

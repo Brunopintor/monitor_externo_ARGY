@@ -765,8 +765,9 @@ function graficoDeudaAcreedor() {
   o.series = Object.keys(d.clases).map((c) => barra(d.clases[c], b[c], T[COLOR_DEUDA[c]]));
   iniciar("deuda-acreedor", "g-deuda-acreedor", o);
   document.getElementById("nota-deuda").innerHTML =
-    `Lo que se paga en dólares, euros, DEG y otras monedas, según la base al ${fLarga(aFecha(d.corte))}. `
-    + "Los avales y garantías se pagan sólo si se ejecutan, y no están en los totales." + (d.nota ? "<br>" + d.nota : "");
+    "Lo que se paga en dólares, euros, DEG y otras monedas. Los avales y garantías se pagan sólo si se ejecutan, y no están en los totales.<br>"
+    + `El detalle de pagos se publica cada tres meses y el último es del ${fLarga(aFecha(d.corte))}`
+    + (d.nueva >= 50 ? `: todavía no incluye unos ${nf(0).format(Math.round(d.nueva / 100) * 100)} MM de préstamos y bonos tomados después.` : ".");
 }
 function graficoDeudaHist() {
   const h = D.deuda.hist, n = h.n_pagados, total = h.meses.length;
