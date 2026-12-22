@@ -154,10 +154,12 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .kpi .vars > span { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
 .kpi .vars span b { color: var(--muted); font-weight: 400; }
 .tabla-scroll { max-height: 460px; overflow: auto; margin-bottom: 8px; }
+.tabla-scroll { padding-right: 10px; }   /* para que la barra de desplazamiento no tape los números */
 .tabla-scroll thead th { position: sticky; top: 0; background: var(--surface); }
 #tabla-deuda th:nth-child(2), #tabla-deuda td:nth-child(2) { text-align: left; }
 #tabla-prov td, #tabla-emi td { vertical-align: top; }
 #tabla-prov th { vertical-align: bottom; }
+#tabla-prov th:last-child { white-space: nowrap; }
 #tabla-cal-prov th:nth-child(-n+3), #tabla-cal-prov td:nth-child(-n+3) { text-align: left; }
 #tabla-emi td:nth-child(n+2) { white-space: nowrap; }
 #tabla-prov .def { color: var(--malo-txt); font-size: 11px; }
@@ -239,6 +241,7 @@ footer a { color: var(--ink-2); }
   #tabla-emi th:nth-child(n+5), #tabla-emi td:nth-child(n+5) { display: none; }
   #tabla-deuda th:nth-child(3), #tabla-deuda td:nth-child(3), #tabla-deuda th:nth-child(4), #tabla-deuda td:nth-child(4) { display: none; }
   .kpi .val { font-size: 22px; }
+  #tabla-cal-prov .anio { display: none; }
   .resumen table { font-size: 13.5px; }
   .resumen td b { font-size: 15px; }
   .resumen td .fecha { display: block; margin-left: 0; }
@@ -421,10 +424,11 @@ footer a { color: var(--ink-2); }
 const D = /*__DATOS__*/null;
 
 // ---------- Formatos (es-AR) ----------
+// En la página ningún número lleva más de un decimal (pedido de Bruno); el detalle completo está en el Excel
 const nf = (d) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const nfs = (d) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d, signDisplay: "exceptZero" });
 const F = {
-  ars: (v) => "$" + nf(2).format(v),
+  ars: (v) => "$" + nf(1).format(v),
   mm: (v) => nf(0).format(v),
   pct: (v, d = 1) => nf(d).format(v * 100) + " %",
   pctS: (v, d = 1) => nfs(d).format(v * 100) + " %",
@@ -467,10 +471,12 @@ function encabezado() {
 }
 
 // Formato del valor y de las variaciones según el tipo de KPI
+// Variación tal como se muestra (un decimal): si redondea a 0 no lleva flecha ni color
+const visible = (x) => Math.round(x * 1000) / 1000;
 const FMT_KPI = {
   ars:    { val: (v) => F.ars(v),            var: (v, d) => F.pctS(v, d) },
-  indice: { val: (v) => nf(2).format(v),     var: (v, d) => F.pctS(v, d) },
-  brl:    { val: (v) => "R$ " + nf(3).format(v), var: (v, d) => F.pctS(v, d) },
+  indice: { val: (v) => nf(1).format(v),     var: (v, d) => F.pctS(v, d) },
+  brl:    { val: (v) => "R$ " + nf(1).format(v), var: (v, d) => F.pctS(v, d) },
   pct:    { val: (v) => F.pct(v),            var: (v) => F.ppS(v) },
   banda:  { val: (v) => F.pct(v),            var: (v) => F.ppS(v) },
   mm:     { val: (v) => F.mm(v),             var: (v) => F.mmS(v) },
@@ -490,12 +496,13 @@ function resumen() {
     <div class="cab-r"><h2>${titulo}</h2>${fecha ? `<span class="fecha">al ${fCorta(fecha)}</span>` : ""}</div>${cuerpo}${notaFmt(nota)}${boton}</div>`;
   const chip = (k, x, dec) => {
     if (x == null) return "–";
+    x = k.tipo === "mm" ? Math.round(x) : visible(x);
     return `<span class="chip ${calidad(x, k.sentido)}">${(x > 0 ? "▲ " : x < 0 ? "▼ " : "") + FMT_KPI[k.tipo].var(x, dec)}</span>`;
   };
   const armar = (g, acento, nota, boton) => {
     const una = new Set(g.items.map((k) => k.fecha)).size === 1;   // si las fechas difieren, va en cada fila
     const filas = g.items.map((k) => `<tr><td class="izq"><span title="${k.nota || k.ayuda || ""}">${k.etiqueta}</span>${una ? "" : `<span class="fecha">al ${fCorta(k.fecha)}</span>`}</td>
-      <td><b>${FMT_KPI[k.tipo].val(k.valor)}</b></td><td>${chip(k, k.var_dia, k.tipo === "ars" ? 2 : 1)}</td><td>${chip(k, k.var_mes, 1)}</td></tr>`).join("");
+      <td><b>${FMT_KPI[k.tipo].val(k.valor)}</b></td><td>${chip(k, k.var_dia, 1)}</td><td>${chip(k, k.var_mes, 1)}</td></tr>`).join("");
     return bloque(g.grupo, acento, una ? g.items[0].fecha : null,
       `<table><thead><tr><th></th><th></th><th>Día</th><th>Mes</th></tr></thead><tbody>${filas}</tbody></table>`, nota, boton);
   };
@@ -532,9 +539,9 @@ function tablaDolares() {
   for (const f of D.tabla_dolares) {
     const tr = document.createElement("tr");
     tr.innerHTML = `<td><span class="punto" style="background:${color(f.id)}"></span>${f.etiqueta}</td>
-      <td>${nf(2).format(f.valor)}<span class="fecha">${fCorta(f.fecha)}</span></td>
-      <td class="var-${calidad(f.var_dia, f.sentido)}">${f.var_dia != null ? F.pctS(f.var_dia, 2) : "–"}</td>
-      <td class="var-${calidad(f.var_mes, f.sentido)}">${f.var_mes != null ? F.pctS(f.var_mes, 1) : "–"}</td>`;
+      <td>${nf(1).format(f.valor)}<span class="fecha">${fCorta(f.fecha)}</span></td>
+      <td class="var-${calidad(visible(f.var_dia), f.sentido)}">${f.var_dia != null ? F.pctS(f.var_dia, 1) : "–"}</td>
+      <td class="var-${calidad(visible(f.var_mes), f.sentido)}">${f.var_mes != null ? F.pctS(f.var_mes, 1) : "–"}</td>`;
     tb.appendChild(tr);
   }
 }
@@ -687,7 +694,7 @@ function graficoTC() {
   if (!angosto() && document.getElementById("g-tc").clientWidth < 760) opt.grid.top = 70;   // leyenda en dos renglones
   opt.yAxis.type = log ? "log" : "value";
   opt.yAxis.logBase = 10;
-  opt.tooltip = tooltipEje((v) => nf(2).format(v));
+  opt.tooltip = tooltipEje((v) => nf(1).format(v));
   opt.series = series;
   iniciar("tc", "g-tc", opt, ultima(tc), "4A", proy.length ? proy[proy.length - 1][0] : null);
 }
@@ -943,7 +950,7 @@ function deudaProvincial() {
 
   const s = aFecha(p.f_servicios), n = (x) => x >= 0.5 ? mm(x) : "–";
   document.querySelector("#tabla-prov thead").innerHTML = `<tr><th>Provincia</th><th>Deuda total</th><th>Bonos internac.</th>
-    <th>Vence ${a0}</th><th>Vence ${a1}</th><th>Servicios ene–${MESES[s.getMonth()]} ${String(s.getFullYear()).slice(2)}</th></tr>`;
+    <th>Vence ${a0}</th><th>Vence ${a1}</th><th>Servicios<br>ene–${MESES[s.getMonth()]}&nbsp;${String(s.getFullYear()).slice(2)}</th></tr>`;
   document.querySelector("#tabla-prov tbody").innerHTML = p.tabla.map((f) => `<tr>
     <td>${f.provincia}${f.default ? ' <span class="def">en default</span>' : ""}${f.proximo ? `<span class="fecha">próximo: ${fCorta(f.proximo[0])}, ${mm(f.proximo[1])}</span>` : ""}</td><td>${n(f.stock)}</td><td>${n(f.externa)}</td>
     <td><b>${n(f.v0)}</b></td><td>${n(f.v1)}</td><td>${n(f.servicios)}</td></tr>`).join("");
@@ -952,7 +959,7 @@ function deudaProvincial() {
     `Deuda total al ${fLarga(aFecha(p.f_stock))} y servicios en todas las monedas, pasados a dólares al A3500. Los bonos incluyen emisiones posteriores a esa fecha${mayores.length ? `, por eso en ${mayores.join(" y ")} superan a la deuda total` : ""}.`;
   document.querySelector("#tabla-emi tbody").innerHTML = p.emisiones.map((e) => `<tr>
     <td>${e.bono}<span class="fecha">${e.amortizacion}</span></td><td>${e.emision.replace("-", " ")}</td><td>${mm(e.monto)}</td>
-    <td>${nf(2).format(e.cupon)} %</td><td>${nf(2).format(e.tir)} %</td><td>${e.vencimiento.replace("-", " ")}</td></tr>`).join("");
+    <td>${nf(1).format(e.cupon)} %</td><td>${nf(1).format(e.tir)} %</td><td>${e.vencimiento.replace("-", " ")}</td></tr>`).join("");
 }
 
 const VENTANAS_PROV = [["3 meses", 3], ["6 meses", 6], ["12 meses", 12]];
@@ -964,7 +971,7 @@ function calendarioProvincial() {
   let previa = "";
   document.querySelector("#tabla-cal-prov tbody").innerHTML = filas.map(([f, prov, bono, cap, int, tot]) => {
     const nueva = f !== previa; previa = f;
-    return `<tr class="${nueva ? "nuevo-dia" : ""}"><td>${nueva ? fLarga(aFecha(f)) : ""}</td><td>${prov}</td><td>${bono}</td>
+    return `<tr class="${nueva ? "nuevo-dia" : ""}"><td>${nueva ? fLarga(aFecha(f)) : ""}</td><td>${prov}</td><td>${bono.replace(/ \(\d{4}\)/g, (a) => `<span class="anio">${a}</span>`)}</td>
       <td>${n(cap)}</td><td>${n(int)}</td><td><b>${n(tot)}</b></td></tr>`;
   }).join("") || `<tr><td colspan="6">Sin pagos en los próximos ${etq}.</td></tr>`;
   document.getElementById("nota-cal-prov").textContent = `Suman ${nf(0).format(filas.reduce((s, f) => s + f[5], 0))} en ${etq}. `
