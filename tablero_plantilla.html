@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tipo de cambio y reservas</title>
+<title>Radar Externo</title>
 <meta name="author" content="Bruno Pintor">
-<meta name="description" content="Tablero diario de tipos de cambio, brechas, banda cambiaria y reservas internacionales del BCRA.">
+<meta name="description" content="Radar Externo: tablero diario de tipos de cambio, brechas, banda cambiaria, reservas internacionales y deuda en moneda extranjera de la Argentina.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -205,7 +205,7 @@ footer a { color: var(--ink-2); }
   <div class="franja">
   <header>
     <div>
-      <h1>Tipo de cambio y reservas</h1>
+      <h1>Radar Externo</h1>
       <p class="bajada">Dólares, brechas, banda cambiaria, reservas internacionales y deuda en moneda extranjera</p>
     </div>
     <div class="actualizado"><div id="actualizado"></div><div>Por <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener" >Bruno Pintor</a></div>
@@ -880,7 +880,7 @@ async function descargarPDF(btn) {
       if (i > 0) pdf.addPage();
       pdf.addImage(lienzo.toDataURL("image/jpeg", 0.92), "JPEG", (W - w) / 2, M, w, h);
     }
-    pdf.save(`monitor_externo_ARGY_${D.generado.slice(0, 10)}.pdf`);
+    pdf.save(`radar_externo_${D.generado.slice(0, 10)}.pdf`);
   } catch (e) {
     alert("No se pudo generar el PDF: " + e.message);
   } finally {

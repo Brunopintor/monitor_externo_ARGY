@@ -1,4 +1,4 @@
-# Monitor externo de Argentina: tipos de cambio y reservas
+# Radar Externo: dólar, reservas y deuda de la Argentina
 
 Automatización de una base de datos diaria sobre el panorama externo de la Argentina:
 tipos de cambio (oficial, financieros y paralelos), brechas, banda cambiaria, dólar global (DXY),
