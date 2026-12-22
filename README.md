@@ -2,7 +2,7 @@
 
 Automatización de una base de datos diaria sobre el panorama externo de la Argentina:
 tipos de cambio (oficial, financieros y paralelos), brechas, banda cambiaria, dólar global (DXY),
-real brasileño y reservas internacionales del BCRA, brutas y netas.
+real brasileño, reservas internacionales del BCRA, brutas y netas, y vencimientos de la deuda nacional en moneda extranjera.
 
 Todos los días hábiles, un proceso automático baja los datos de fuentes públicas (BCRA, ArgentinaDatos,
 DolarApi y Yahoo Finance), calcula las variables derivadas (brechas, posición en la banda y reservas netas
@@ -46,6 +46,7 @@ python tablero.py                    # arma docs/index.html con los datos de dat
 | `reservas_netas.py` | Reservas netas (metodología FMI, ex BOPREAL, ex Tesoro, líquidas, metas). |
 | `actualizar_base.py` | Arma la base diaria del informe: series, brechas, posición en banda, variaciones. |
 | `tablero.py` | Lee `data/`, prepara los datos y los inserta en `tablero_plantilla.html` → `docs/index.html`. |
+| `deuda_nacional.py` | Vencimientos futuros y pagos de la deuda de la Administración Central en moneda extranjera (Secretaría de Finanzas). |
 | `estimacion_rin.py` | Estima brutas y RIN al día con las compras diarias de divisas (cargadas a mano en el repo privado). |
 | `descarga_excel.py` | Genera la planilla que se descarga desde el tablero (hojas Dólares y Reservas). |
 | `tablero_plantilla.html` | Diseño del tablero (HTML + ECharts). Los cambios de diseño van acá, nunca en `docs/index.html`. |

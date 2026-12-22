@@ -110,6 +110,13 @@ h2 { font-size: 18px; font-weight: 600; margin: 36px 0 12px; }
 .kpi .ayuda { color: var(--muted); font-size: 11.5px; margin-top: -2px; min-height: 0; }
 .kpi .vars { display: flex; gap: 14px; font-size: 12.5px; margin-top: 6px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .kpi .vars span b { color: var(--muted); font-weight: 400; margin-right: 3px; }
+.tabla-scroll { max-height: 460px; overflow: auto; margin-bottom: 8px; }
+.tabla-scroll thead th { position: sticky; top: 0; background: var(--surface); }
+#tabla-deuda th:nth-child(2), #tabla-deuda td:nth-child(2) { text-align: left; }
+#tabla-deuda tr.nuevo-dia td { border-top: 1px solid var(--axis); }
+#tabla-deuda td:first-child { white-space: nowrap; }
+.kpis.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; }
+@media (max-width: 960px) { .kpis.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .kpi.bueno { background: var(--bueno-fondo); border-color: var(--bueno-borde); }
 .kpi.malo { background: var(--malo-fondo); border-color: var(--malo-borde); }
 .var-bueno { color: var(--bueno-txt) !important; }
@@ -167,6 +174,9 @@ footer a { color: var(--ink-2); }
   h1 { font-size: 22px; }
   .actualizado { text-align: left; }
   .descargas { justify-content: flex-start; }
+  .pestanas { scrollbar-width: none; }
+  .pestanas button { padding: 10px 9px; }
+  #tabla-deuda th:nth-child(3), #tabla-deuda td:nth-child(3), #tabla-deuda th:nth-child(4), #tabla-deuda td:nth-child(4) { display: none; }
   .kpi .val { font-size: 22px; }
   .grafico { height: 340px; }
   .grafico.bajo { height: 320px; }
@@ -178,7 +188,7 @@ footer a { color: var(--ink-2); }
   <header>
     <div>
       <h1>Tipo de cambio y reservas</h1>
-      <p class="bajada">Dólares, brechas, banda cambiaria y reservas internacionales del BCRA</p>
+      <p class="bajada">Dólares, brechas, banda cambiaria, reservas internacionales y deuda en moneda extranjera</p>
     </div>
     <div class="actualizado"><div id="actualizado"></div><div>Por <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener" style="color:inherit">Bruno Pintor</a></div>
       <div class="descargas no-pdf">
@@ -191,6 +201,7 @@ footer a { color: var(--ink-2); }
     <button role="tab" id="tab-resumen" aria-controls="resumen" aria-selected="true">Resumen</button>
     <button role="tab" id="tab-dolares" aria-controls="dolares" aria-selected="false">Dólares</button>
     <button role="tab" id="tab-reservas" aria-controls="reservas" aria-selected="false">Reservas</button>
+    <button role="tab" id="tab-deuda" aria-controls="deuda" aria-selected="false">Deuda</button>
   </nav>
 
   <section class="panel" id="resumen" role="tabpanel" aria-labelledby="tab-resumen">
@@ -258,12 +269,42 @@ footer a { color: var(--ink-2); }
   </div>
   </section>
 
+  <section class="panel" id="deuda" role="tabpanel" aria-labelledby="tab-deuda" hidden>
+  <h2>Deuda de la Administración Central en moneda extranjera (MM USD)</h2>
+  <div class="kpis cuatro" id="kpis-deuda"></div>
+  <div class="tarjeta">
+    <div class="cab">
+      <h3>Próximos vencimientos por acreedor <span class="nota">· capital e interés · millones de USD</span></h3>
+      <div class="controles" id="ctl-deuda-acreedor"></div>
+    </div>
+    <div class="grafico" id="g-deuda-acreedor" role="img" aria-label="Vencimientos futuros de deuda por acreedor"></div>
+    <p class="nota-graf" id="nota-deuda"></p>
+  </div>
+  <div class="tarjeta">
+    <div class="cab">
+      <h3>Próximos pagos <span class="nota" id="t-tabla-deuda"></span></h3>
+      <div class="controles" id="ctl-deuda-tabla"></div>
+    </div>
+    <div class="tabla-scroll"><table id="tabla-deuda">
+      <thead><tr><th>Fecha</th><th>Instrumento o acreedor</th><th>Capital</th><th>Interés</th><th>Total</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+  <div class="tarjeta">
+    <div class="cab">
+      <h3>Pagos realizados y proyectados <span class="nota">· por mes · millones de USD</span></h3>
+    </div>
+    <div class="grafico bajo" id="g-deuda-hist" role="img" aria-label="Pagos de deuda realizados desde 2019 y proyectados"></div>
+    <p class="nota-graf" id="nota-deuda-hist"></p>
+  </div>
+  </section>
+
   <footer>
     <p class="firma"><span>Elaborado por <strong>Bruno Pintor</strong></span>
       <a href="https://x.com/PintorBruno" target="_blank" rel="noopener">X / Twitter</a>
       <a href="https://www.linkedin.com/in/bruno-pintor-ab7438131/" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://github.com/Brunopintor/monitor_externo_ARGY" target="_blank" rel="noopener">Código en GitHub</a></p>
-    <p>Fuente: BCRA, ArgentinaDatos, DolarApi y Yahoo Finance.</p>
+    <p>Fuente: BCRA, Secretaría de Finanzas, ArgentinaDatos, DolarApi y Yahoo Finance.</p>
   </footer>
 </div>
 
@@ -659,13 +700,111 @@ function graficoComposicion() {
     ? `No se muestran los conceptos que hoy dan cero: ${ceros.join(", ").replace(/\.$/, "")}.` : "";
 }
 
+// ---------- Deuda ----------
+const COLOR_DEUDA = { bonos: "s1", fmi: "s2", organismos: "s3", bilaterales: "s4", intra: "s5", contingente: "s6" };
+const VENTANAS_DEUDA = [["30 días", 30, 1], ["90 días", 90, 5], ["12 meses", 366, 50]];   // etiqueta, días, pago mínimo
+const estadoDeuda = { eje: "mensual", ventana: 1 };
+const mesCorto = (s) => s.length === 4 ? s : MESES[+s.slice(5, 7) - 1] + " " + s.slice(2, 4);
+
+function botones(id, etiquetas, elegido, alElegir) {
+  const c = document.getElementById(id);
+  c.innerHTML = "";
+  etiquetas.forEach((e, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = e; b.setAttribute("aria-pressed", String(i === elegido));
+    b.onclick = () => alElegir(i);
+    c.appendChild(b);
+  });
+}
+function kpisDeuda() {
+  const d = D.deuda, mm = (x) => nf(0).format(x);
+  const caja = (etq, fecha, val, detalle) => `<div class="kpi"><div class="etq"><span>${etq}</span><span class="fecha">${fecha}</span></div>
+    <div class="val">${val}</div><div class="ayuda">${detalle}</div></div>`;
+  const v = (etq, w) => caja(etq, "hasta el " + fLarga(aFecha(w.hasta)), mm(w.total),
+    `Capital ${mm(w.capital)} · interés ${mm(w.interes)}` + (w.intra >= 1 ? `<br>Con el BCRA y sector público: ${mm(w.intra)}` : ""));
+  const g = d.grande, dias = g ? Math.round((aFecha(g.fecha) - aFecha(d.hoy)) / 864e5) : 0;
+  document.getElementById("kpis-deuda").innerHTML =
+    (g ? caja("Próximo vencimiento grande", dias > 0 ? `en ${dias} días` : "hoy", mm(g.total), `${fLarga(aFecha(g.fecha))} · ${g.clase}`) : "")
+    + v("Próximos 30 días", d.d30) + v("Próximos 90 días", d.d90) + v("Próximos 12 meses", d.m12);
+}
+// Base común de los gráficos de barras apiladas por período
+function baseBarras(ejes) {
+  const o = base((v) => nf(0).format(v));
+  o.xAxis = { type: "category", data: ejes, axisLine: { lineStyle: { color: T.axis } }, axisTick: { show: false },
+              axisLabel: { color: T.muted, hideOverlap: true, formatter: mesCorto } };
+  o.yAxis.scale = false;
+  o.legend.itemHeight = 8;
+  return o;
+}
+function tooltipBarras(titulo) {
+  const t = tooltipEje((v) => nf(0).format(v));
+  t.axisPointer = { type: "shadow", shadowStyle: { color: T.banda } };
+  t.formatter = (ps) => {
+    const x = ps.filter((p) => p.value > 0);
+    const fila = (a, b) => `<div style="display:flex;justify-content:space-between;gap:16px"><span>${a}</span><b>${b}</b></div>`;
+    return `<div style="font-weight:600;margin-bottom:4px">${titulo(ps[0])}</div>`
+      + x.map((p) => fila(p.marker + p.seriesName, nf(0).format(p.value))).join("")
+      + (x.length > 1 ? fila("Total", nf(0).format(x.reduce((s, p) => s + p.value, 0))) : "");
+  };
+  return t;
+}
+const barra = (nombre, data, col) => ({ name: nombre, type: "bar", stack: "t", data, barMaxWidth: 34,
+  itemStyle: { color: col, borderColor: T.surface, borderWidth: 1 } });
+
+function graficoDeudaAcreedor() {
+  const d = D.deuda, b = d[estadoDeuda.eje];
+  botones("ctl-deuda-acreedor", ["24 meses", "Por año"], estadoDeuda.eje === "mensual" ? 0 : 1,
+    (i) => { estadoDeuda.eje = i ? "anual" : "mensual"; graficoDeudaAcreedor(); });
+  const o = baseBarras(b.ejes);
+  delete o.dataZoom;
+  o.grid.bottom = 8;
+  if (!angosto() && document.getElementById("g-deuda-acreedor").clientWidth < 860) o.grid.top = 70;
+  // los avales son contingentes: apagados por defecto, se prenden desde la leyenda
+  o.legend.selected = { [d.clases.contingente]: false };
+  o.tooltip = tooltipBarras((p) => mesCorto(p.name));
+  o.series = Object.keys(d.clases).map((c) => barra(d.clases[c], b[c], T[COLOR_DEUDA[c]]));
+  iniciar("deuda-acreedor", "g-deuda-acreedor", o);
+  document.getElementById("nota-deuda").innerHTML =
+    `Lo que se paga en dólares, euros, DEG y otras monedas, según la base al ${fLarga(aFecha(d.corte))}. `
+    + "Los avales y garantías se pagan sólo si se ejecutan, y no están en los totales." + (d.nota ? "<br>" + d.nota : "");
+}
+function graficoDeudaHist() {
+  const h = D.deuda.hist, n = h.n_pagados, total = h.meses.length;
+  const o = baseBarras(h.meses);
+  const tenue = (serie) => serie.map((v, i) => i < n ? v : { value: v, itemStyle: { opacity: 0.45 } });
+  o.tooltip = tooltipBarras((p) => `${mesCorto(p.name)} <span style="font-weight:400;color:${T.muted}">(${p.dataIndex < n ? "pagado" : "proyectado"})</span>`);
+  o.series = [barra("Capital", tenue(h.capital), T.s1), barra("Interés", tenue(h.interes), T.s2)];
+  const desde = Math.max(0, n - 24);
+  o.dataZoom.forEach((z) => { z.startValue = desde; z.endValue = total - 1; });
+  o.dataZoom[1].labelFormatter = (i) => h.meses[i] ? mesCorto(h.meses[i]) : "";
+  iniciar("deuda-hist", "g-deuda-hist", o);
+  document.getElementById("nota-deuda-hist").textContent =
+    `Pagado hasta ${mesCorto(D.deuda.boletin)}; en tono claro, lo proyectado. El pico de may 25 es la cancelación de letras del BCRA con fondos del FMI.`;
+}
+function tablaDeuda() {
+  const d = D.deuda, [etq, dias, minimo] = VENTANAS_DEUDA[estadoDeuda.ventana], hoy = aFecha(d.hoy);
+  botones("ctl-deuda-tabla", VENTANAS_DEUDA.map((w) => w[0]), estadoDeuda.ventana, (i) => { estadoDeuda.ventana = i; tablaDeuda(); });
+  document.getElementById("t-tabla-deuda").textContent = `· millones de USD · pagos de ${minimo} o más`;
+  const filas = d.tabla.filter((f) => (aFecha(f[0]) - hoy) / 864e5 <= dias && f[5] >= minimo);
+  const n = (x) => x ? nf(1).format(x) : "–";
+  let previa = "";
+  document.querySelector("#tabla-deuda tbody").innerHTML = filas.map(([f, nombre, clase, cap, int, tot]) => {
+    const nueva = f !== previa; previa = f;
+    return `<tr class="${nueva ? "nuevo-dia" : ""}"><td>${nueva ? fLarga(aFecha(f)) : ""}</td>
+      <td><span class="punto" style="background:${T[COLOR_DEUDA[clase]]}" title="${d.clases[clase]}"></span>${nombre}</td>
+      <td>${n(cap)}</td><td>${n(int)}</td><td><b>${n(tot)}</b></td></tr>`;
+  }).join("") || `<tr><td colspan="5">Sin pagos en los próximos ${etq}.</td></tr>`;
+}
+
 // ---------- Pestañas ----------
 // Los gráficos se dibujan al abrir su pestaña: ECharts no puede medir un contenedor oculto.
 const PANELES = {
   resumen: () => kpis(),
   dolares: () => { tablaDolares(); graficoTC(); graficoBrechas(); },
   reservas: () => { graficoBrutas(); graficoNetas(); graficoMes(); graficoComposicion(); },
+  deuda: () => { kpisDeuda(); graficoDeudaAcreedor(); tablaDeuda(); graficoDeudaHist(); },
 };
+if (D && !D.deuda) { delete PANELES.deuda; document.getElementById("tab-deuda").remove(); document.getElementById("deuda").remove(); }
 let activa = null;
 function mostrar(id, empujarHistorial = true) {
   if (!(id in PANELES)) id = "resumen";

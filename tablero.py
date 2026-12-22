@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 import descarga_excel
+import deuda_nacional
 import estimacion_rin
 import privado
 from bcra_api import hoy_ar
@@ -254,6 +255,7 @@ def armar_datos() -> dict:
                       "banda_inferior": "Banda inferior", "banda_superior": "Banda superior"},
         "kpis": kpis(base, estimado),
         "estimado": estimado,
+        "deuda": deuda_nacional.para_tablero(pd.Timestamp(hoy_ar())),
         "tabla_dolares": tabla_dolares(base),
         "tc": serie_columnar(base, list(DOLARES) + ["banda_inferior", "banda_superior"], 2),
         "brechas": serie_columnar(base, list(BRECHAS), 5),
