@@ -59,21 +59,27 @@ SENTIDO = {
 }
 FACTORES = {
     "var_rrii_compra_divisas": "Compra de divisas",
-    "var_rrii_org_internac": "Organismos internacionales",
+    "var_rrii_org_internac": "Organismos",
     "var_rrii_sector_publico": "Sector público",
-    "var_rrii_efectivo_minimo": "Efectivo mínimo",
-    "var_rrii_otros": "Otros (incl. valuación)",
+    "var_rrii_efectivo_minimo": "Encajes",
+    "var_rrii_otros": "Valuación y otros",
 }
-# Pasos de brutas a netas (hoja RRII): columna -> etiqueta. Todos restan.
-PASOS_NETAS_FMI = {
-    "exceso_deg": "Exceso DEG",
-    "swap_china_usd": "Swap China",
-    "bis": "BIS",
-    "encajes_usd": "Encajes",
-    "swap_usa": "Swap EE.UU.",
-    "organismos": "Organismos",
-    "repos": "REPOs + SEDESA",
-}
+# Tabla de brutas a netas: (columna, etiqueta, signo). Signo 0 = total; -1 = se resta.
+BRUTAS_A_NETAS = [
+    ("brutas", "Reservas Brutas", 0),
+    ("swap_china_usd", "Swap con China", -1),
+    ("encajes_usd", "Encajes en dólares", -1),
+    ("organismos", "Organismos internacionales", -1),
+    ("repos", "REPOs a un año", -1),
+    ("exceso_deg", "Exceso de DEG", -1),
+    ("bis", "Préstamos del BIS", -1),
+    ("swap_usa", "Swap con EE.UU.", -1),
+    ("netas_fmi", "RIN 1", 0),
+    ("bopreal_restado", "BOPREAL a un año", -1),
+    ("netas_ex_bopreal", "RIN 2", 0),
+    ("dep_tesoro_usd", "Depósitos del Tesoro en dólares", -1),
+    ("netas_ex_bopreal_tesoro", "RIN 3", 0),
+]
 
 
 def leer() -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -175,7 +181,7 @@ def waterfall_mensual(base: pd.DataFrame) -> dict:
     """Movimiento de las brutas en el último mes, abierto por factor de explicación.
 
     Ventana: (último dato de brutas − 1 mes, último dato de brutas]. Los días que todavía
-    no tienen factores publicados quedan en "Sin desagregar" (la diferencia contra el total).
+    no tienen factores publicados quedan en "Sin detalle" (la diferencia contra el total).
     """
     brutas = base["reservas_brutas"].dropna()
     f_fin, v_fin = ultimo(brutas)
@@ -186,7 +192,7 @@ def waterfall_mensual(base: pd.DataFrame) -> dict:
     resto = (v_fin - v_ini) - sum(p["valor"] for p in pasos)
     if abs(resto) >= 1:
         f_fact = ventana[list(FACTORES)].dropna(how="all").index.max()
-        pasos.append({"etiqueta": "Sin desagregar", "valor": _num(resto, 1),
+        pasos.append({"etiqueta": "Sin detalle", "valor": _num(resto, 1),
                       "nota": f"Días posteriores al {f_fact:%d/%m} sin factores publicados todavía"
                       if pd.notna(f_fact) else None})
     return {"desde": f_ini.strftime("%Y-%m-%d"), "hasta": f_fin.strftime("%Y-%m-%d"),
@@ -194,25 +200,22 @@ def waterfall_mensual(base: pd.DataFrame) -> dict:
 
 
 def composicion_netas(rn: pd.DataFrame) -> dict:
-    """De brutas a netas en la última fecha con netas calculadas."""
-    f = rn["netas_fmi"].last_valid_index()
-    r = rn.loc[f]
-    pasos = [{"etiqueta": etq, "valor": _num(-r[col], 1)} for col, etq in PASOS_NETAS_FMI.items()]
-    # Control: los pasos tienen que cerrar con netas_fmi (si no, falta un componente)
-    cierre = r["brutas"] + sum(p["valor"] for p in pasos) - r["netas_fmi"]
-    if abs(cierre) > 1:
-        raise ValueError(f"La composición no cierra con netas_fmi el {f:%d/%m/%Y}: dif {cierre:.1f} MM")
-    return {
-        "fecha": f.strftime("%Y-%m-%d"),
-        "brutas": _num(r["brutas"], 1),
-        "pasos_fmi": pasos,
-        "netas_fmi": _num(r["netas_fmi"], 1),
-        # lo que efectivamente se resta (vencimientos 12m o stock, según bopreal_metodo)
-        "bopreal": _num(-r["bopreal_restado"], 1),
-        "netas_ex_bopreal": _num(r["netas_ex_bopreal"], 1),
-        "tesoro": _num(-r["dep_tesoro_usd"], 1),
-        "netas_ex_bopreal_tesoro": _num(r["netas_ex_bopreal_tesoro"], 1),
-    }
+    """De brutas a netas, al cierre del mes anterior y al último dato. Omite los conceptos en cero en las dos fechas."""
+    con_dato = rn.dropna(subset=["netas_fmi"])
+    ult = con_dato.index[-1]
+    fechas = [con_dato.loc[:ult.replace(day=1) - pd.Timedelta(days=1)].index[-1], ult]
+    filas, acumulado = [], [0.0, 0.0]
+    for col, etiqueta, signo in BRUTAS_A_NETAS:
+        v = [float(rn.at[f, col]) * (signo or 1) for f in fechas]
+        if signo:
+            acumulado = [a + x for a, x in zip(acumulado, v)]
+        elif col == "brutas":
+            acumulado = v
+        elif any(abs(a - x) > 1 for a, x in zip(acumulado, v)):      # control: los pasos tienen que cerrar
+            raise ValueError(f"La composición no cierra en {etiqueta}: {acumulado} contra {v}")
+        if not signo or any(abs(x) >= 0.5 for x in v):
+            filas.append({"etiqueta": etiqueta, "total": not signo, "valores": [_num(x, 1) for x in v]})
+    return {"fechas": [f"{f:%Y-%m-%d}" for f in fechas], "filas": filas}
 
 
 def armar_datos(base: pd.DataFrame, rn: pd.DataFrame) -> dict:

@@ -147,6 +147,14 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 #tabla-emi td:nth-child(n+2) { white-space: nowrap; }
 #tabla-prov .def { color: var(--malo-txt); font-size: 11px; }
 #provincias h2 { margin-top: 40px; }
+#tabla-comp { margin: 14px 0 12px; font-size: 14px; }
+#tabla-comp th { background: #028183; color: #ffffff; font-size: 13px; font-weight: 600; padding: 9px 12px; border: 0; }
+#tabla-comp th:first-child { border-radius: 8px 0 0 0; }
+#tabla-comp th:last-child { border-radius: 0 8px 0 0; }
+#tabla-comp td { padding: 7px 12px; white-space: nowrap; }
+#tabla-comp td:first-child { padding-left: 26px; white-space: normal; }
+#tabla-comp tr.total td { background: rgba(2,129,131,0.12); font-weight: 700; }
+#tabla-comp tr.total td:first-child { padding-left: 12px; }
 #tabla-deuda tr.nuevo-dia td, #tabla-cal-prov tr.nuevo-dia td { border-top: 1px solid var(--axis); }
 #tabla-deuda td:first-child, #tabla-cal-prov td:first-child { white-space: nowrap; }
 .kpis.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; }
@@ -179,6 +187,7 @@ h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; margin: 32px 0
 .controles label { font-size: 12.5px; color: var(--ink-2); margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .grafico { width: 100%; height: 420px; }
 .grafico.bajo { height: 360px; }
+#g-mes { height: 400px; }
 
 .con-tabla { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
 .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
@@ -231,6 +240,9 @@ footer a { color: var(--ink-2); }
   .chip { font-size: 11.5px; padding: 2px 5px; margin-left: 5px; }
   .grafico { height: 340px; }
   .grafico.bajo { height: 320px; }
+  #tabla-comp { font-size: 13px; }
+  #tabla-comp th, #tabla-comp td, #tabla-comp tr.total td:first-child { padding-left: 7px; padding-right: 7px; }
+  #tabla-comp td:first-child { padding-left: 14px; }
 }
 </style>
 </head>
@@ -327,7 +339,7 @@ footer a { color: var(--ink-2); }
     </div>
     <div class="tarjeta">
       <div class="cab"><h3 id="t-comp">De brutas a netas</h3></div>
-      <div class="grafico bajo" id="g-comp" role="img" aria-label="Composición de reservas brutas a netas"></div>
+      <table id="tabla-comp"><thead></thead><tbody></tbody></table>
     </div>
   </div>
   </section>
@@ -726,72 +738,62 @@ function graficoNetas() {
   iniciar("netas", "g-netas", opt, ultimaConEstimado(ids), "Todo");
 }
 
-// ---------- Waterfalls ----------
-// pasos: [{nombre, valor, total, nota}]. Los totales van desde 0; los pasos, desde el acumulado.
-function waterfall(nombre, el, pasos, { minEje = null, rotar = false } = {}) {
-  let acum = 0;
+// ---------- Variación mensual de las brutas (waterfall) ----------
+function graficoMes() {
+  const w = D.waterfall_mes, el = document.getElementById("g-mes");
+  document.getElementById("t-mes").innerHTML =
+    `Cómo se movieron las brutas en el último mes <span class="nota">· ${fCorta(w.desde)} al ${fCorta(w.hasta)} · MM USD</span>`;
+  const pasos = [{ nombre: "Brutas " + fCorta(w.desde), valor: w.inicio, total: true }]
+    .concat(w.pasos.map((p) => ({ nombre: p.etiqueta, valor: p.valor, nota: p.nota })))
+    .concat([{ nombre: "Brutas " + fCorta(w.hasta), valor: w.fin, total: true }]);
+  // Los totales van desde 0; los pasos, desde el acumulado
+  let acum = 0, minimo = w.inicio;
   const bases = [], barras = [];
   for (const p of pasos) {
-    let lo, hi;
-    if (p.total) { lo = 0; hi = p.valor; acum = p.valor; }
-    else { lo = Math.min(acum, acum + p.valor); hi = Math.max(acum, acum + p.valor); acum += p.valor; }
-    const col = p.total ? T.s1 : p.valor >= 0 ? T.sube : T.baja;
-    bases.push(lo);
-    barras.push({ value: hi - lo, real: p.valor, total: !!p.total, nota: p.nota, itemStyle: { color: col, borderRadius: 3 },
-                  label: { position: (p.total || p.valor >= 0) ? "top" : "bottom" } });
+    const desde = p.total ? 0 : acum;
+    acum = p.total ? p.valor : acum + p.valor;
+    minimo = Math.min(minimo, acum);
+    bases.push(Math.min(desde, acum));
+    barras.push({ value: Math.abs(acum - desde), real: p.valor, total: !!p.total, nota: p.nota,
+                  itemStyle: { color: p.total ? T.s1 : p.valor >= 0 ? T.sube : T.baja, borderRadius: 3 },
+                  label: { position: p.total || p.valor >= 0 ? "top" : "bottom" } });
   }
-  const ancho = document.getElementById(el).clientWidth;
-  const angosto = ancho < 520;
-  const opt = {
+  const valor = (d) => d.total ? nf(0).format(d.real) : F.mmS(d.real), chico = el.clientWidth < 480;
+  // Descripciones: una palabra por renglón (en el celular, inclinadas) y los totales en negrita
+  const descripcion = (nombre, i) => {
+    const renglones = chico ? [nombre] : nombre.replace(/ (de|y) /g, " $1\u00a0").split(" ");
+    return renglones.map((r) => `{${pasos[i].total ? "total" : "paso"}|${r}}`).join("\n");
+  };
+  iniciar("mes", "g-mes", {
     animation: false,
     textStyle: { fontFamily: T.font, color: T.ink2 },
     grid: { left: 8, right: 8, top: 28, bottom: 8, containLabel: true },
     tooltip: {
       trigger: "item", backgroundColor: T.surface, borderColor: T.border, textStyle: { color: T.ink, fontSize: 12.5, fontFamily: T.font },
       extraCssText: "box-shadow:0 4px 16px rgba(0,0,0,0.12);border-radius:8px;max-width:260px;white-space:normal;",
-      formatter: (p) => `<b>${p.name}</b><br>${p.data.total ? nf(0).format(p.data.real) : F.mmS(p.data.real)} MM USD` +
-                        (p.data.nota ? `<br><span style="color:${T.ink2}">${p.data.nota}</span>` : ""),
+      formatter: (p) => `<b>${p.name}</b><br>${valor(p.data)} MM USD` + (p.data.nota ? `<br><span style="color:${T.ink2}">${p.data.nota}</span>` : ""),
     },
     xAxis: { type: "category", data: pasos.map((p) => p.nombre), axisLine: { lineStyle: { color: T.axis } }, axisTick: { show: false },
-             axisLabel: { color: T.ink2, fontSize: 11, interval: 0, rotate: (rotar || angosto) ? 35 : 0,
-                          width: (rotar || angosto) ? 110 : Math.max(60, ancho / pasos.length - 6), overflow: "break", lineHeight: 13 } },
-    yAxis: { type: "value", min: minEje, axisLabel: { color: T.muted, formatter: (v) => nf(0).format(v) }, splitLine: { lineStyle: { color: T.grid } } },
+             axisLabel: { interval: 0, rotate: chico ? 45 : 0, margin: 14, formatter: descripcion,
+                          rich: { paso: { color: T.ink2, fontSize: 11, lineHeight: 17, fontFamily: T.font },
+                                  total: { color: T.ink, fontSize: 11, lineHeight: 17, fontWeight: 700, fontFamily: T.font } } } },
+    // El eje no arranca en 0: si no, los movimientos (cientos de MM) no se ven contra ~50.000 MM
+    yAxis: { type: "value", min: Math.floor((minimo - 1500) / 1000) * 1000, axisLabel: { color: T.muted, formatter: (v) => nf(0).format(v) },
+             splitLine: { lineStyle: { color: T.grid } } },
     series: [
       { type: "bar", stack: "w", data: bases, itemStyle: { color: "transparent" }, silent: true, tooltip: { show: false } },
       { type: "bar", stack: "w", data: barras, barMaxWidth: 44, labelLayout: { hideOverlap: true },
-        label: { show: true, color: T.ink2, fontSize: 11, fontFamily: T.font,
-                 formatter: (p) => p.data.total ? nf(0).format(p.data.real) : F.mmS(p.data.real) } },
+        label: { show: true, color: T.ink2, fontSize: 11, fontFamily: T.font, formatter: (p) => valor(p.data) } },
     ],
-  };
-  iniciar(nombre, el, opt);
+  });
 }
 
-function graficoMes() {
-  const w = D.waterfall_mes;
-  document.getElementById("t-mes").innerHTML =
-    `Cómo se movieron las brutas en el último mes <span class="nota">· ${fCorta(w.desde)} al ${fCorta(w.hasta)} · MM USD</span>`;
-  const pasos = [{ nombre: "Brutas " + fCorta(w.desde), valor: w.inicio, total: true }]
-    .concat(w.pasos.map((p) => ({ nombre: p.etiqueta, valor: p.valor, nota: p.nota })))
-    .concat([{ nombre: "Brutas " + fCorta(w.hasta), valor: w.fin, total: true }]);
-  // El eje no arranca en 0: si no, los movimientos (cientos de MM) no se ven contra ~50.000 MM
-  let acum = w.inicio, mn = Math.min(w.inicio, w.fin);
-  for (const p of w.pasos) { acum += p.valor; mn = Math.min(mn, acum); }
-  const minEje = Math.floor((mn - 1500) / 1000) * 1000;
-  waterfall("mes", "g-mes", pasos, { minEje });
-}
-
-function graficoComposicion() {
+function tablaComposicion() {
   const c = D.composicion;
-  document.getElementById("t-comp").innerHTML =
-    `De brutas a netas <span class="nota">· al ${fCorta(c.fecha)} · MM USD</span>`;
-  const pasos = [{ nombre: "Brutas", valor: c.brutas, total: true }]
-    .concat(c.pasos_fmi.filter((p) => Math.abs(p.valor) >= 0.5).map((p) => ({ nombre: p.etiqueta, valor: p.valor })))
-    .concat([{ nombre: "RIN 1", valor: c.netas_fmi, total: true },
-             { nombre: "BOPREAL 12 meses", valor: c.bopreal },
-             { nombre: "RIN 2", valor: c.netas_ex_bopreal, total: true },
-             { nombre: "Dep. Tesoro", valor: c.tesoro },
-             { nombre: "RIN 3", valor: c.netas_ex_bopreal_tesoro, total: true }]);
-  waterfall("comp", "g-comp", pasos, { rotar: true });
+  document.querySelector("#tabla-comp thead").innerHTML =
+    `<tr><th>Millones de USD</th>${c.fechas.map((f) => `<th>${fCorta(f)}/${f.slice(2, 4)}</th>`).join("")}</tr>`;
+  document.querySelector("#tabla-comp tbody").innerHTML = c.filas.map((f) =>
+    `<tr class="${f.total ? "total" : ""}"><td>${f.etiqueta}</td>${f.valores.map((v) => `<td>${Math.abs(v) < 0.5 ? "–" : nf(0).format(v)}</td>`).join("")}</tr>`).join("");
 }
 
 // ---------- Deuda ----------
@@ -952,7 +954,7 @@ function calendarioProvincial() {
 const PANELES = {
   resumen: () => resumen(),
   dolares: () => { tablaDolares(); graficoTC(); graficoBrechas(); },
-  reservas: () => { graficoBrutas(); graficoNetas(); graficoMes(); graficoComposicion(); },
+  reservas: () => { graficoBrutas(); graficoNetas(); graficoMes(); tablaComposicion(); },
   deuda: () => { kpisDeuda(); graficoDeudaAcreedor(); tablaDeuda(); graficoDeudaHist(); if (D.provincias) deudaProvincial(); },
 };
 if (D && !D.deuda) { delete PANELES.deuda; document.getElementById("tab-deuda").remove(); document.getElementById("deuda").remove(); }
