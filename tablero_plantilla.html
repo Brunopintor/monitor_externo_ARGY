@@ -99,7 +99,7 @@ h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.015em; line-height: 1
 /* Para el PDF: ancho fijo de escritorio, sin pestañas ni botones */
 body.modo-pdf .contenedor { width: 1240px; max-width: none; padding-top: 24px; }
 body.modo-pdf .franja { padding: 22px 24px 8px; background: var(--franja-fondo); border-radius: 12px; overflow: hidden; }
-body.modo-pdf .franja::before, body.modo-pdf .controles { display: none; }
+body.modo-pdf .franja::before, body.modo-pdf .controles, body.modo-pdf .no-pdf, body.modo-pdf svg.radar { display: none; }
 body.modo-pdf .franja .radar { z-index: 0; }
 body.modo-pdf .franja header { position: relative; z-index: 1; }
 body.modo-pdf .kpi, body.modo-pdf .tarjeta { box-shadow: none; }
@@ -907,7 +907,24 @@ const cargarScript = (src) => new Promise((ok, mal) => {
   document.head.appendChild(el);
 });
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+// html2canvas no dibuja bien los SVG: para el PDF, el radar del encabezado se pasa a un canvas
+async function radarEnCanvas() {
+  const franja = document.querySelector(".franja"), svg = franja.querySelector("svg.radar").cloneNode(true);
+  const h = franja.offsetHeight, w = Math.round(h * 460 / 180), k = 3;   // entero, a la altura del encabezado
+  svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  svg.setAttribute("width", w * k); svg.setAttribute("height", h * k);
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  await img.decode();
+  const c = document.createElement("canvas");
+  c.className = "radar"; c.width = w * k; c.height = h * k;
+  c.getContext("2d").drawImage(img, 0, 0, w * k, h * k);
+  c.style.cssText = `width:${w}px;height:${h}px;right:215px`;
+  franja.prepend(c);
+  return c;
+}
 async function descargarPDF(btn) {
+  let radar = null;
   const texto = btn.textContent, raiz = document.documentElement;
   const temaPrevio = raiz.getAttribute("data-theme"), pestanaPrevia = activa;
   btn.disabled = true; btn.textContent = "Generando PDF…";
@@ -916,6 +933,7 @@ async function descargarPDF(btn) {
     raiz.setAttribute("data-theme", "light");
     document.body.classList.add("modo-pdf");
     leerTema();
+    radar = await radarEnCanvas().catch(() => null);   // si falla, el PDF sale sin el dibujo
     const pdf = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
     const W = 210, H = 297, M = 8;
     const paginas = ["resumen", "reservas"];
@@ -935,6 +953,7 @@ async function descargarPDF(btn) {
   } catch (e) {
     alert("No se pudo generar el PDF: " + e.message);
   } finally {
+    if (radar) radar.remove();
     document.body.classList.remove("modo-pdf");
     if (temaPrevio == null) raiz.removeAttribute("data-theme"); else raiz.setAttribute("data-theme", temaPrevio);
     leerTema();
