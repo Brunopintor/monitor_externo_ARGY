@@ -427,7 +427,7 @@ footer a { color: var(--ink-2); }
       <div class="controles" data-grafico="riesgo"></div>
     </div>
     <div class="grafico" id="g-riesgo" role="img" aria-label="Riesgo país de la Argentina"></div>
-    <p class="nota-graf" id="nota-riesgo"></p>
+    <p class="nota-graf">EMBIG: diferencial de rendimiento de los bonos soberanos en dólares respecto de los del Tesoro de Estados Unidos.<br>Hasta 2015 corresponde a la serie anterior del Banco Central de Reserva del Perú, hoy discontinuada.</p>
   </div>
   <div class="tarjeta">
     <div class="con-tabla">
@@ -440,7 +440,7 @@ footer a { color: var(--ink-2); }
       </div>
       <div class="tabla-dolares"><table id="tabla-riesgo"><thead></thead><tbody></tbody></table></div>
     </div>
-    <p class="nota-graf" id="nota-region"></p>
+    <p class="nota-graf">El índice de América Latina se muestra desde 2016 porque la serie anterior no es comparable.</p>
   </div>
   </section>
 
@@ -485,7 +485,7 @@ const COLOR = {
   oficial_minorista: "s5", tarjeta_venta: "s6", cripto_venta: "s7",
   brecha_mep: "s2", brecha_ccl: "s3", brecha_blue: "s4",
   tcr_multilateral: "s1", tcr_eeuu: "s2",
-  argentina: "s5", argentina_ad: "s5", america_latina: "s1", brasil: "s3", mexico: "s2", peru: "s4", ecuador: "s7",
+  argentina: "s5", america_latina: "s1", brasil: "s3", mexico: "s2", peru: "s4", ecuador: "s7",
   reservas_brutas: "s1", netas_fmi: "s2", netas_ex_bopreal: "s3", netas_ex_bopreal_tesoro: "s4",
 };
 let T = {};
@@ -606,7 +606,6 @@ function tooltipEje(fmtValor) {
       const esEstimado = (p) => String(p.seriesId).endsWith("_est");
       const oficiales = new Set(ps.filter((p) => !esEstimado(p)).map((p) => p.seriesName));
       for (const p of ps) {
-        if (p.value[1] == null) continue;
         if (esEstimado(p) && oficiales.has(p.seriesName)) continue;   // ese día hay dato oficial
         const banda = /^banda(p?)_(inf|sup)$/.exec(p.seriesId);
         if (!banda) html += renglon(p.marker + p.seriesName + (esEstimado(p) ? ` <i style="color:${T.muted}">(estimado)</i>` : ""), `<b>${fmtValor(p.value[1])}</b>`);
@@ -753,19 +752,15 @@ function graficoTCR() {
 
 // ---------- Riesgo país ----------
 function graficoRiesgo() {
-  const R = D.riesgo, bcrp = pares("argentina", R), ad = pares("argentina_ad", R), puntos = (v) => nf(0).format(v);
-  const [f, v] = bcrp.concat(ad).sort((a, b) => a[0] < b[0] ? -1 : 1).pop();
+  const [f, v] = pares("argentina", D.riesgo).at(-1), puntos = (x) => nf(0).format(x);
   document.getElementById("t-riesgo").innerHTML = `Argentina: ${puntos(v)} puntos básicos <span class="nota">· al ${fLarga(aFecha(f))}</span>`;
   const opt = base(puntos);
   opt.yAxis.scale = false;
+  opt.legend.show = false;   // una sola serie: el título la nombra
+  opt.grid.top = 16;
   opt.tooltip = tooltipEje(puntos);
-  // Si el BCRP retoma la serie, la línea se corta en el tramo que completa ArgentinaDatos
-  const datos = ad.length && bcrp.at(-1)[0] > ad[0][0] ? bcrp.concat([[ad[0][0], null]]).sort((a, b) => a[0] < b[0] ? -1 : 1) : bcrp;
-  opt.series = [linea("argentina", "BCRP", datos)];
-  if (ad.length) opt.series.push(linea("argentina_ad", "ArgentinaDatos", ad, { lineStyle: { width: 2, type: [3, 3], color: color("argentina") } }));
+  opt.series = [linea("argentina", "Argentina", pares("argentina", D.riesgo))];
   iniciar("riesgo", "g-riesgo", opt, f, "4A");
-  document.getElementById("nota-riesgo").innerHTML = "EMBIG: diferencial de rendimiento de los bonos soberanos en dólares respecto de los del Tesoro de Estados Unidos."
-    + (ad.length ? `<br><b>Línea punteada:</b> datos de ArgentinaDatos desde el ${fLarga(aFecha(ad[0][0]))}, cuando el Banco Central de Reserva del Perú (BCRP) interrumpió la publicación diaria.` : "");
 }
 function comparacionRegional() {
   const R = D.riesgo, c = R.comparacion, ids = Object.keys(R.nombres), puntos = (v) => nf(0).format(v), al = fLarga(aFecha(c.fecha));
@@ -780,7 +775,6 @@ function comparacionRegional() {
   document.querySelector("#tabla-riesgo tbody").innerHTML = c.filas.map((f) => `<tr class="${f.id === "argentina" ? "propio" : ""}">
     <td><span class="punto" style="background:${color(f.id)}"></span>${f.nombre}</td><td><b>${puntos(f.valor)}</b></td>
     ${[f.mes, f.anio].map((x) => `<td>${chip({ tipo: "mm", sentido: "sube_malo" }, x)}</td>`).join("")}</tr>`).join("");
-  document.getElementById("nota-region").textContent = `Todos los países al ${al}, último dato diario publicado por el Banco Central de Reserva del Perú.`;
 }
 
 // ---------- Gráfico 3: reservas brutas y netas ----------

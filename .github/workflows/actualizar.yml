@@ -64,7 +64,7 @@ jobs:
         run: python codigo/deuda_provincial.py
 
       # Si alguna fuente falla, queda su último dato guardado
-      - name: Actualizar riesgo país (BCRP y ArgentinaDatos)
+      - name: Actualizar riesgo país (BCRP)
         continue-on-error: true
         run: python codigo/riesgo_pais.py
 
