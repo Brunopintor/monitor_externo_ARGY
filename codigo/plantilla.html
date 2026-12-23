@@ -439,7 +439,7 @@ footer a { color: var(--ink-2); }
       </div>
       <div class="kpis" id="kpis-riesgo"></div>
     </div>
-    <p class="nota-graf">EMBIG: diferencial de rendimiento de los bonos soberanos en dólares respecto de los del Tesoro de Estados Unidos.<br>Hasta 2015 corresponde a la serie anterior del Banco Central de Reserva del Perú, hoy discontinuada.</p>
+    <p class="nota-graf">EMBIG: diferencial de rendimiento de los bonos soberanos en dólares respecto de los del Tesoro de Estados Unidos.<br>Hasta 2015 corresponde a la serie anterior del Banco Central de Reserva del Perú, hoy discontinuada.<br><span id="nota-riesgo"></span></p>
   </div>
   <div class="tarjeta">
     <div class="con-tabla">
@@ -615,12 +615,12 @@ function tooltipEje(fmtValor) {
       if (!ps.length) return "";
       const fecha = fLarga(aFecha(ps[0].value[0]));
       let html = `<div style="font-weight:600;margin-bottom:4px">${fecha}</div>`, piso = null, techo = null, proy = false;
-      const esEstimado = (p) => String(p.seriesId).endsWith("_est");
+      const esEstimado = (p) => /_(est|ad)$/.test(p.seriesId);   // tramo estimado o completado con otra fuente
       const oficiales = new Set(ps.filter((p) => !esEstimado(p)).map((p) => p.seriesName));
       for (const p of ps) {
         if (esEstimado(p) && oficiales.has(p.seriesName)) continue;   // ese día hay dato oficial
         const banda = /^banda(p?)_(inf|sup)$/.exec(p.seriesId);
-        if (!banda) html += renglon(p.marker + p.seriesName + (esEstimado(p) ? ` <i style="color:${T.muted}">(estimado)</i>` : ""), `<b>${fmtValor(p.value[1])}</b>`);
+        if (!banda) html += renglon(p.marker + p.seriesName + (esEstimado(p) ? ` <i style="color:${T.muted}">(${String(p.seriesId).endsWith("_ad") ? "ArgentinaDatos" : "estimado"})</i>` : ""), `<b>${fmtValor(p.value[1])}</b>`);
         else if (banda[2] === "inf") { piso = p.value[1]; proy = proy || !!banda[1]; }
         else techo = p.value[2];
       }
@@ -765,7 +765,8 @@ function graficoTCR() {
 // ---------- Riesgo país ----------
 function graficoRiesgo() {
   const a = D.riesgo.argentina, puntos = (x) => nf(0).format(x);
-  document.getElementById("kpis-riesgo").innerHTML = caja("Riesgo país", `al ${fLarga(aFecha(a.fecha))}`, puntos(a.valor), "puntos básicos", "actual")
+  document.getElementById("kpis-riesgo").innerHTML = caja("Riesgo país", `al ${fLarga(aFecha(a.fecha))}`, puntos(a.valor),
+      "puntos básicos" + (a.completado ? " · fuente: ArgentinaDatos" : ""), "actual")
     + a.contra.map((c) => {
       const x = a.valor - c.valor;
       return caja(`Variación ${c.nombre.toLowerCase()}`, `contra ${fLarga(aFecha(c.fecha))}`, `${x > 0 ? "▲ " : x < 0 ? "▼ " : ""}${F.mmS(x)}`,
@@ -776,7 +777,13 @@ function graficoRiesgo() {
   opt.legend.show = false;   // una sola serie: el título la nombra
   opt.grid.top = 16;
   opt.tooltip = tooltipEje(puntos);
-  opt.series = [linea("argentina", "Argentina", pares("argentina", D.riesgo))];
+  const bcrp = pares("argentina", D.riesgo), ad = pares("argentina_ad", D.riesgo);
+  opt.series = [linea("argentina", "Argentina", bcrp)];
+  // Días que el BCRP todavía no publicó: punteados y unidos al último dato
+  if (ad.length) opt.series.push(linea("argentina_ad", "Argentina", [bcrp.at(-1), ...ad],
+    { lineStyle: { width: 2, type: [3, 3], color: color("argentina") }, itemStyle: { color: color("argentina") } }));
+  document.getElementById("nota-riesgo").innerHTML = ad.length
+    ? "<b>Línea punteada:</b> datos de ArgentinaDatos para los días que el Banco Central de Reserva del Perú aún no publicó." : "";
   iniciar("riesgo", "g-riesgo", opt, a.fecha, "4A");
 }
 function comparacionRegional() {

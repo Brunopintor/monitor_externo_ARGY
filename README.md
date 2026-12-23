@@ -21,7 +21,7 @@ Los datos de dólares y reservas se pueden descargar en Excel, y el resumen, en 
 | Dólar oficial, tipo de cambio real, banda cambiaria, reservas, real, yuan, DEG y oro | Banco Central de la República Argentina (BCRA) |
 | Inflación para proyectar la banda | INDEC y Relevamiento de Expectativas de Mercado (BCRA) |
 | MEP, CCL, blue, tarjeta y cripto | ArgentinaDatos |
-| Riesgo país (EMBIG) | Banco Central de Reserva del Perú |
+| Riesgo país (EMBIG) | Banco Central de Reserva del Perú; ArgentinaDatos completa los últimos días de la Argentina |
 | Dólar global (DXY) | Yahoo Finance |
 | Monedas emergentes | Reserva Federal de Estados Unidos |
 | Deuda nacional | Secretaría de Finanzas |

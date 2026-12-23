@@ -227,7 +227,7 @@ def riesgo() -> dict | None:
     if d is None:
         return None
     return {"fechas": [f"{f:%Y-%m-%d}" for f in d.index], "series": {c: compacta(d[c], 0) for c in d},
-            "nombres": {c: n for c, (n, *_) in riesgo_pais.PAISES.items()}, "argentina": riesgo_pais.variaciones(d["argentina"]),
+            "nombres": {c: n for c, (n, *_) in riesgo_pais.PAISES.items()}, "argentina": riesgo_pais.variaciones(d),
             "comparacion": riesgo_pais.comparar(d)}
 
 
