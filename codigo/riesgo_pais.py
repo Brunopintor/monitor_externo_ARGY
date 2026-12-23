@@ -63,16 +63,25 @@ def leer() -> pd.DataFrame | None:
     return pd.read_csv(CSV, index_col=0, parse_dates=True) if CSV.exists() else None
 
 
+def variaciones(s: pd.Series) -> dict:
+    """Último dato y con qué se compara: el día hábil anterior, un mes antes y un año antes."""
+    s = s.dropna().round()      # las variaciones se calculan con los valores que se muestran
+    fecha = s.index[-1]
+    previos = {"Diaria": s.iloc[:-1], "Mensual": s.loc[:fecha - pd.DateOffset(months=1)], "Anual": s.loc[:fecha - pd.DateOffset(years=1)]}
+    return {"fecha": f"{fecha:%Y-%m-%d}", "valor": float(s.iloc[-1]),
+            "contra": [{"nombre": n, "fecha": f"{p.index[-1]:%Y-%m-%d}", "valor": float(p.iloc[-1])} for n, p in previos.items()]}
+
+
 def comparar(d: pd.DataFrame) -> dict:
     """Todos los países a la misma fecha, con su cambio en el mes y en el año."""
     fecha = d.dropna().index[-1]
     antes = {"mes": fecha - pd.DateOffset(months=1), "anio": pd.Timestamp(fecha.year - 1, 12, 31)}
     filas = []
     for columna, (nombre, *_) in PAISES.items():
-        s = d[columna].dropna()
+        s = d[columna].dropna().round()
         v = float(s[fecha])
         filas.append({"id": columna, "nombre": nombre, "valor": v,
-                      **{k: round(v - float(s.loc[:f].iloc[-1]), 1) for k, f in antes.items()}})
+                      **{k: v - float(s.loc[:f].iloc[-1]) for k, f in antes.items()}})
     return {"fecha": f"{fecha:%Y-%m-%d}", "filas": sorted(filas, key=lambda f: -f["valor"])}
 
 
