@@ -15,10 +15,25 @@ FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 TCR = "https://www.bcra.gob.ar/PublicacionesEstadisticas/Indices_tipo_cambio_multilateral.asp"
 
 
+def _sin_puntas_falsas(d: pd.DataFrame, casa: str) -> pd.DataFrame:
+    """Saca los días sin operaciones reales: compra y venta a más de 18 % y la venta a más de 10 % del último dato válido.
+    Se piden las dos cosas porque en ruedas muy volátiles (octubre de 2023) la distancia sola también se agranda."""
+    malos, ultimo = [], None
+    for fecha, compra, venta in d.itertuples():
+        if ultimo and venta / compra - 1 > 0.18 and abs(venta / ultimo - 1) > 0.10:
+            malos.append(fecha)
+        else:
+            ultimo = venta
+    if malos:
+        print(f"AVISO: dólar {casa} sin cotización creíble, se descartó:", ", ".join(f"{f:%d/%m/%Y}" for f in malos))
+    return d.drop(index=malos)
+
+
 def paralelo(casa: str) -> pd.DataFrame:
     """Compra y venta diaria. Casas: bolsa (MEP), contadoconliqui (CCL), blue, tarjeta y cripto."""
     d = pd.DataFrame(pedir(f"{PARALELOS}/{casa}").json())
-    return d.set_index(pd.to_datetime(d["fecha"]))[["compra", "venta"]].astype(float).sort_index()
+    d = d.set_index(pd.to_datetime(d["fecha"]))[["compra", "venta"]].astype(float).sort_index()
+    return _sin_puntas_falsas(d, casa) if casa in ("bolsa", "contadoconliqui") else d
 
 
 def dxy(desde: str) -> pd.Series:
