@@ -3,6 +3,7 @@ name: Actualizar tablero
 on:
   schedule:
     - cron: "17 22 * * 1-5"   # 19:17 ART; a la hora en punto GitHub suele atrasarse
+    - cron: "43 10 * * 2-6"   # 7:43 ART: cierres del día anterior
   workflow_dispatch:
     inputs:
       forzar_deuda:
