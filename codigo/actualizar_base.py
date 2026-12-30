@@ -76,6 +76,9 @@ def construir(bcra: pd.DataFrame, resto: pd.DataFrame) -> pd.DataFrame:
     feriado = df["a3500"].isna() & (df.index <= df["a3500"].last_valid_index())
     df = df[(df.index.day_of_week < 5) & ~feriado].rename_axis("fecha")
 
+    # Los paralelos cotizan también en feriados: no van más allá del último A3500, para que todos los dólares tengan la misma fecha
+    paralelos = [c for nombres in PARALELOS.values() for c in nombres.values()]
+    df.loc[df.index > df["a3500"].last_valid_index(), paralelos] = float("nan")
     for c in ("mep", "ccl", "blue"):
         df[f"brecha_{c}"] = df[f"{c}_venta"] / df["a3500"] - 1
     df["brl_por_usd"] = 1 / df["usd_por_brl"]

@@ -1,4 +1,4 @@
-"""Dólares financieros y paralelos (ArgentinaDatos), DXY (Yahoo Finance) monedas emergentes (Reserva Federal)
+"""Dólares financieros y paralelos (ArgentinaDatos y DolarAPI), DXY (Yahoo Finance) monedas emergentes (Reserva Federal)
 y tipo de cambio real (planilla del BCRA)."""
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ import pandas as pd
 from comun import enlaces, pedir
 
 PARALELOS = "https://api.argentinadatos.com/v1/cotizaciones/dolares"
+EN_VIVO = "https://dolarapi.com/v1/dolares"
+CIERRE = 17      # hora argentina desde la que la cotización en vivo vale como cierre del día
 YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart"
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 TCR = "https://www.bcra.gob.ar/PublicacionesEstadisticas/Indices_tipo_cambio_multilateral.asp"
@@ -29,10 +31,23 @@ def _sin_puntas_falsas(d: pd.DataFrame, casa: str) -> pd.DataFrame:
     return d.drop(index=malos)
 
 
+def _cierre_en_vivo(casa: str) -> pd.DataFrame:
+    """Último cierre según la cotización en vivo; vacío si todavía no cerró la rueda."""
+    r = pedir(f"{EN_VIVO}/{casa}").json()
+    hora = pd.Timestamp(r["fechaActualizacion"]).tz_convert("America/Argentina/Buenos_Aires")
+    d = pd.DataFrame({"compra": [float(r["compra"])], "venta": [float(r["venta"])]}, index=[hora.normalize().tz_localize(None)])
+    return d if hora.hour >= CIERRE else d.iloc[:0]
+
+
 def paralelo(casa: str) -> pd.DataFrame:
     """Compra y venta diaria. Casas: bolsa (MEP), contadoconliqui (CCL), blue, tarjeta y cripto."""
     d = pd.DataFrame(pedir(f"{PARALELOS}/{casa}").json())
     d = d.set_index(pd.to_datetime(d["fecha"]))[["compra", "venta"]].astype(float).sort_index()
+    try:      # el histórico carga cada día recién a la madrugada siguiente: hasta entonces se usa el cierre en vivo
+        vivo = _cierre_en_vivo(casa)
+        d = pd.concat([d, vivo[vivo.index > d.index[-1]]])
+    except Exception as e:  # noqa: BLE001
+        print(f"AVISO: no se pudo bajar el dólar {casa} en vivo: {e}")
     return _sin_puntas_falsas(d, casa) if casa in ("bolsa", "contadoconliqui") else d
 
 
